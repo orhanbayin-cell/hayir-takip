@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { Prisma } from "@prisma/client";
 import { HandHeart, LogOut, ShieldCheck } from "lucide-react";
 import { db } from "@/lib/db";
@@ -45,6 +46,6 @@ export default async function DashboardPage() {
   </main>;
 }
 
-function Brand() { return <a href="/" className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]"><HandHeart size={21}/></span><span className="font-semibold">Hayır Takip</span></a>; }
+function Brand() { return <Link href="/" className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]"><HandHeart size={21}/></span><span className="font-semibold">Hayır Takip</span></Link>; }
 function Logout() { return <form action="/api/auth/logout" method="post"><button className="flex items-center gap-2 rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-medium"><LogOut size={16}/> Çıkış</button></form>; }
 function statusLabel(status: string) { return ({ PLEDGED: "Taahhüt edildi", PAYMENT_REPORTED: "Ödeme bildirildi", PAYMENT_VERIFIED: "Ödeme doğrulandı", CANCELLED: "İptal edildi" } as Record<string, string>)[status] ?? status; }
