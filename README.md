@@ -7,7 +7,7 @@ Yardım organizasyonlarının kampanya ve bağış takibi için Türkçe web uyg
 - Node.js 22.x
 - Vercel projesi
 - PostgreSQL
-- `DATABASE_URL`, `DIRECT_URL` ve `TOTP_ENCRYPTION_KEY`
+- `DATABASE_URL`, `DATABASE_URL_UNPOOLED` ve `TOTP_ENCRYPTION_KEY`
 
 ## İlk kurulum
 
