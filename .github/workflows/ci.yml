@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/hayir_takip
-      DIRECT_URL: postgresql://ci:ci@127.0.0.1:5432/hayir_takip
+      DATABASE_URL_UNPOOLED: postgresql://ci:ci@127.0.0.1:5432/hayir_takip
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
