@@ -15,16 +15,17 @@ export default async function DashboardPage() {
   const participant = user.role === "COLLECTOR" ? await db.campaignParticipant.findUnique({ where: { campaignId_userId: { campaignId: campaign.id, userId: user.id } } }) : null;
   if (user.role === "COLLECTOR" && !participant) redirect("/giris?hata=kampanya-atamasi-yok");
   const where = { campaignId: campaign.id, ...(user.role === "COLLECTOR" ? { recordedById: user.id } : {}) };
-  const [pledged, reported, verified, recent, donorCount] = await Promise.all([
+  const [pledged, reported, verified, recent, donorNames] = await Promise.all([
     db.donation.aggregate({ where: { ...where, status: "PLEDGED" }, _sum: { amountUsd: true } }),
     db.donation.aggregate({ where: { ...where, status: "PAYMENT_REPORTED" }, _sum: { amountUsd: true } }),
     db.donation.aggregate({ where: { ...where, status: "PAYMENT_VERIFIED" }, _sum: { amountUsd: true } }),
     db.donation.findMany({ where, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, donorName: true, amount: true, currency: true, status: true, createdAt: true } }),
-    db.donation.count({ where: { ...where, status: { not: "CANCELLED" } }, distinct: ["donorName"] })
+    db.donation.findMany({ where: { ...where, status: { not: "CANCELLED" } }, distinct: ["donorName"], select: { donorName: true } })
   ]);
+  const donorCount = donorNames.length;
   const campaignTarget = user.role === "SUPER_ADMIN" ? await db.campaignParticipant.aggregate({ where: { campaignId: campaign.id }, _sum: { targetAmount: true } }) : null;
   const target = user.role === "SUPER_ADMIN" ? campaignTarget?._sum.targetAmount ?? new Prisma.Decimal(0) : participant?.targetAmount ?? campaign.defaultTargetAmount;
-  const collected = verified._sum.amountUsd ?? 0;
+  const collected = verified._sum.amountUsd ?? new Prisma.Decimal(0);
   const percentage = new Prisma.Decimal(target).gt(0) ? Math.min(new Prisma.Decimal(collected).div(target).mul(100).toNumber(), 100) : 0;
   const remaining = new Prisma.Decimal(target).minus(collected).gt(0) ? new Prisma.Decimal(target).minus(collected) : new Prisma.Decimal(0);
   const items = [
