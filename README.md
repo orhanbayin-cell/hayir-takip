@@ -19,6 +19,13 @@ Yardım organizasyonlarının kampanya ve bağış takibi için Türkçe web uyg
 
 Üretimde `npm run db:deploy` kullanılır. Preview ve Production ayrı veritabanı/bucket kullanmalıdır.
 
+## Vercel önizleme akışı
+
+- `preview` dalındaki her değişiklik korumalı bir Vercel Preview dağıtımı oluşturur.
+- `main` dalında otomatik dağıtım, üretim yayını gözden geçirilene kadar `vercel.json` ile kapalıdır.
+- CI, `main` ve `preview` dallarında lint, TypeScript, izin kapsamı testleri ve Prisma istemci üretimini çalıştırır.
+- Gerçek bağışçı verisi test ve önizleme ortamlarında kullanılmaz.
+
 ## Güvenlik notları
 
 - Uygulama ödeme almaz; harici kanallardaki işlemleri kaydeder.
