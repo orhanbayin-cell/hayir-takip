@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { Currency, Prisma } from "@prisma/client";
+import { Currency, DonationChannel, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { apiUser, isCampaignParticipant } from "@/lib/auth/guards";
