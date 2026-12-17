@@ -1,0 +1,231 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  COLLECTOR
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+  ARCHIVED
+}
+
+enum Currency {
+  TRY
+  USD
+  EUR
+}
+
+enum DonationChannel {
+  ONLINE
+  CASH
+  ASSOCIATION_BANK
+}
+
+enum DonationStatus {
+  PLEDGED
+  PAYMENT_REPORTED
+  PAYMENT_VERIFIED
+  CANCELLED
+}
+
+model User {
+  id                     String                @id @default(uuid()) @db.Uuid
+  fullName               String                @map("full_name") @db.VarChar(160)
+  username               String                @unique @db.VarChar(64)
+  passwordHash           String                @map("password_hash") @db.VarChar(255)
+  phone                  String?               @db.VarChar(32)
+  role                   UserRole              @default(COLLECTOR)
+  isActive               Boolean               @default(true) @map("is_active")
+  mustChangePassword     Boolean               @default(true) @map("must_change_password")
+  totpSecretEncrypted    String?               @map("totp_secret_encrypted") @db.VarChar(512)
+  totpEnabledAt          DateTime?             @map("totp_enabled_at") @db.Timestamptz(6)
+  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sessions               Session[]
+  participations         CampaignParticipant[]
+  donations              Donation[]            @relation("DonationRecorder")
+  verifiedDonations      Donation[]            @relation("DonationVerifier")
+  cancelledDonations     Donation[]            @relation("DonationCanceller")
+  createdExchangeRates   CampaignExchangeRate[] @relation("ExchangeRateCreator")
+  auditLogs              AuditLog[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash") @db.VarChar(128)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model LoginAttempt {
+  key          String    @id @db.VarChar(128)
+  failures     Int       @default(0)
+  lockedUntil  DateTime? @map("locked_until") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("login_attempts")
+}
+
+model Campaign {
+  id                       String                    @id @default(uuid()) @db.Uuid
+  name                     String                    @db.VarChar(200)
+  description              String?                   @db.Text
+  organization             String                    @db.VarChar(200)
+  startDate                DateTime                  @map("start_date") @db.Date
+  endDate                  DateTime?                 @map("end_date") @db.Date
+  status                   CampaignStatus            @default(DRAFT)
+  defaultTargetAmount      Decimal                   @map("default_target_amount") @db.Decimal(18, 2)
+  targetCurrency           Currency                  @default(USD) @map("target_currency")
+  onlineDonationUrl        String?                   @map("online_donation_url") @db.VarChar(500)
+  createdAt                DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  participants             CampaignParticipant[]
+  assistanceItems          CampaignAssistanceItem[]
+  exchangeRates            CampaignExchangeRate[]
+  donations                Donation[]
+
+  @@map("campaigns")
+}
+
+model CampaignParticipant {
+  id              String   @id @default(uuid()) @db.Uuid
+  campaignId      String   @map("campaign_id") @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  targetAmount    Decimal  @map("target_amount") @db.Decimal(18, 2)
+  targetCurrency  Currency @default(USD) @map("target_currency")
+  assignedAt      DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  campaign        Campaign @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([campaignId, userId])
+  @@index([userId])
+  @@map("campaign_participants")
+}
+
+model AssistanceItem {
+  id              String                    @id @default(uuid()) @db.Uuid
+  name            String                    @unique @db.VarChar(160)
+  isActive        Boolean                   @default(true) @map("is_active")
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  campaignPrices  CampaignAssistanceItem[]
+  allocations     DonationAllocation[]
+
+  @@map("assistance_items")
+}
+
+model CampaignAssistanceItem {
+  id             String          @id @default(uuid()) @db.Uuid
+  campaignId     String          @map("campaign_id") @db.Uuid
+  itemId         String          @map("item_id") @db.Uuid
+  unitPriceTry   Decimal?        @map("unit_price_try") @db.Decimal(18, 2)
+  validFrom      DateTime        @default(now()) @map("valid_from") @db.Timestamptz(6)
+  validTo        DateTime?       @map("valid_to") @db.Timestamptz(6)
+  campaign       Campaign        @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  item           AssistanceItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([campaignId, itemId, validFrom])
+  @@map("campaign_assistance_items")
+}
+
+model CampaignExchangeRate {
+  id            String    @id @default(uuid()) @db.Uuid
+  campaignId    String    @map("campaign_id") @db.Uuid
+  currency      Currency
+  usdPerUnit    Decimal   @map("usd_per_unit") @db.Decimal(18, 8)
+  validFrom     DateTime  @default(now()) @map("valid_from") @db.Timestamptz(6)
+  validTo       DateTime? @map("valid_to") @db.Timestamptz(6)
+  createdById   String    @map("created_by_id") @db.Uuid
+  campaign      Campaign  @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  createdBy     User      @relation("ExchangeRateCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([campaignId, currency, validFrom])
+  @@map("campaign_exchange_rates")
+}
+
+model Donation {
+  id                    String               @id @default(uuid()) @db.Uuid
+  campaignId            String               @map("campaign_id") @db.Uuid
+  recordedById          String               @map("recorded_by_id") @db.Uuid
+  donorName             String               @map("donor_name") @db.VarChar(160)
+  donationDate          DateTime             @map("donation_date") @db.Date
+  amount                Decimal              @db.Decimal(18, 2)
+  currency              Currency
+  exchangeRateSnapshot  Decimal              @map("exchange_rate_snapshot") @db.Decimal(18, 8)
+  amountUsd             Decimal              @map("amount_usd") @db.Decimal(18, 2)
+  channel               DonationChannel
+  status                DonationStatus        @default(PLEDGED)
+  reference             String?              @db.VarChar(160)
+  description           String?              @db.Text
+  receiptObjectKey      String?              @map("receipt_object_key") @db.VarChar(512)
+  receiptFileName       String?              @map("receipt_file_name") @db.VarChar(255)
+  receiptMimeType       String?              @map("receipt_mime_type") @db.VarChar(120)
+  receiptSizeBytes      BigInt?              @map("receipt_size_bytes")
+  verifiedById          String?              @map("verified_by_id") @db.Uuid
+  verifiedAt            DateTime?            @map("verified_at") @db.Timestamptz(6)
+  cancelledById         String?              @map("cancelled_by_id") @db.Uuid
+  cancelledAt           DateTime?            @map("cancelled_at") @db.Timestamptz(6)
+  cancellationReason    String?              @map("cancellation_reason") @db.VarChar(500)
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  campaign              Campaign             @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  recordedBy            User                 @relation("DonationRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+  verifiedBy            User?                @relation("DonationVerifier", fields: [verifiedById], references: [id], onDelete: Restrict)
+  cancelledBy           User?                @relation("DonationCanceller", fields: [cancelledById], references: [id], onDelete: Restrict)
+  allocations           DonationAllocation[]
+
+  @@index([campaignId, status, donationDate])
+  @@index([recordedById, campaignId, createdAt])
+  @@index([donorName])
+  @@index([reference])
+  @@map("donations")
+}
+
+model DonationAllocation {
+  id                    String         @id @default(uuid()) @db.Uuid
+  donationId            String         @map("donation_id") @db.Uuid
+  itemId                String?        @map("item_id") @db.Uuid
+  itemNameSnapshot      String         @map("item_name_snapshot") @db.VarChar(160)
+  quantity              Decimal?       @db.Decimal(18, 3)
+  unitPriceSnapshotTry  Decimal?       @map("unit_price_snapshot_try") @db.Decimal(18, 2)
+  allocatedAmount       Decimal        @map("allocated_amount") @db.Decimal(18, 2)
+  donation              Donation       @relation(fields: [donationId], references: [id], onDelete: Restrict)
+  item                  AssistanceItem? @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([donationId])
+  @@index([itemId])
+  @@map("donation_allocations")
+}
+
+model AuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  actorId       String?  @map("actor_id") @db.Uuid
+  action        String   @db.VarChar(80)
+  entityType    String   @map("entity_type") @db.VarChar(80)
+  entityId      String?  @map("entity_id") @db.Uuid
+  reason        String?  @db.VarChar(500)
+  changes       Json     @default("{}")
+  ipAddress     String?  @map("ip_address") @db.Inet
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  actor         User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}

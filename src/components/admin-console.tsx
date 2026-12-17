@@ -1,0 +1,57 @@
+"use client";
+
+import { useState } from "react";
+
+type Participant = { id: string; userId: string; fullName: string; targetAmount: string };
+type Campaign = { id: string; name: string; status: string; startDate: string; endDate: string; defaultTargetAmount: string; participants: Participant[]; rates: { currency: string; usdPerUnit: string }[]; items: { id: string; name: string; priceTry: string }[] };
+type User = { id: string; fullName: string; username: string };
+type Item = { id: string; name: string };
+
+export function AdminConsole({ campaigns, users, items }: { campaigns: Campaign[]; users: User[]; items: Item[] }) {
+  const [notice, setNotice] = useState("");
+  const [tempPassword, setTempPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function send(url: string, method: string, body: unknown) {
+    setBusy(true); setNotice("");
+    try {
+      const response = await fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) { setNotice(result.error ?? "İşlem tamamlanamadı."); return null; }
+      return result;
+    } catch { setNotice("Bağlantı kurulamadı. Yeniden deneyin."); return null; }
+    finally { setBusy(false); }
+  }
+  function formValues(event: React.FormEvent<HTMLFormElement>) {
+    const data = new FormData(event.currentTarget);
+    return Object.fromEntries(data.entries());
+  }
+  async function createUser(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); const form = event.currentTarget; const result = await send("/api/admin/users", "POST", formValues(event));
+    if (result?.temporaryPassword) { setTempPassword(result.temporaryPassword); setNotice(`Kullanıcı ${result.user.username} oluşturuldu. Geçici şifreyi güvenli şekilde iletin.`); form.reset(); }
+  }
+  async function createCampaign(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); const result = await send("/api/admin/campaigns", "POST", formValues(event));
+    if (result) window.location.reload();
+  }
+
+  return <div className="mt-8 space-y-8">
+    {notice && <div role="status" className="rounded-xl bg-[var(--brand-soft)] p-4 text-sm text-[var(--brand)]">{notice}{tempPassword && <p className="mt-2 select-all break-all font-mono font-semibold text-[var(--foreground)]">{tempPassword}</p>}</div>}
+    <section className="rounded-3xl border border-[var(--line)] bg-white p-5 md:p-7"><h2 className="text-xl font-semibold">Ekip üyesi oluştur</h2><form onSubmit={createUser} className="mt-5 grid gap-3 md:grid-cols-4"><input name="fullName" required placeholder="Adı soyadı" className={control}/><input name="username" required minLength={3} placeholder="Kullanıcı adı" className={control}/><input name="phone" placeholder="Telefon (opsiyonel)" className={control}/><select name="role" className={control}><option value="COLLECTOR">Yardım toplayan</option><option value="SUPER_ADMIN">Baş yönetici</option></select><button disabled={busy} className={button}>Kullanıcı oluştur</button></form><div className="mt-4 divide-y divide-[var(--line)]">{users.map((user) => <div key={user.id} className="flex justify-between py-3 text-sm"><span>{user.fullName}</span><span className="text-[var(--muted)]">@{user.username}</span></div>)}</div></section>
+
+    <section className="rounded-3xl border border-[var(--line)] bg-white p-5 md:p-7"><h2 className="text-xl font-semibold">Kampanya oluştur</h2><form onSubmit={createCampaign} className="mt-5 grid gap-3 md:grid-cols-2"><input name="name" required minLength={4} placeholder="Kampanya adı" className={control}/><input name="organization" required defaultValue="Sunrise Help ve Hicaz Derneği" placeholder="Organizasyon" className={control}/><input name="startDate" type="date" required className={control}/><input name="endDate" type="date" className={control}/><input name="defaultTargetAmount" type="number" min="0" step="0.01" defaultValue="10000" required placeholder="Kişi başı hedef (USD)" className={control}/><input name="onlineDonationUrl" type="url" placeholder="Online bağış adresi (opsiyonel)" className={control}/><textarea name="description" placeholder="Açıklama" className={`${control} md:col-span-2`}/><button disabled={busy} className={button}>Taslak kampanya oluştur</button></form></section>
+
+    <section className="space-y-4"><h2 className="text-xl font-semibold">Kampanyalar</h2>{campaigns.map((campaign) => <article key={campaign.id} className="rounded-3xl border border-[var(--line)] bg-white p-5 md:p-7"><div className="flex flex-wrap items-start justify-between gap-4"><div><h3 className="text-lg font-semibold">{campaign.name}</h3><p className="mt-1 text-sm text-[var(--muted)]">{campaign.startDate} · varsayılan hedef ${campaign.defaultTargetAmount} · {campaign.participants.length} katılımcı</p></div><div className="flex gap-2">{["DRAFT", "ACTIVE", "CLOSED", "ARCHIVED"].map((status) => <button key={status} onClick={async () => { const result = await send(`/api/admin/campaigns/${campaign.id}`, "PATCH", { status }); if (result) window.location.reload(); }} disabled={busy || status === campaign.status} className={`rounded-lg px-3 py-2 text-xs font-medium ${status === campaign.status ? "bg-[var(--brand)] text-white" : "border border-[var(--line)]"}`}>{statusText(status)}</button>)}</div></div>
+      <div className="mt-6 grid gap-5 lg:grid-cols-3">
+        <form onSubmit={async (event) => { event.preventDefault(); const values = formValues(event); const result = await send(`/api/admin/campaigns/${campaign.id}/participants`, "POST", { ...values, targetAmount: values.targetAmount || undefined }); if (result) window.location.reload(); }} className="space-y-2"><p className="text-sm font-semibold">Katılımcı hedefi ata</p><select name="userId" required className={control}><option value="">Ekip üyesi seçin</option>{users.map((user) => <option key={user.id} value={user.id}>{user.fullName}{campaign.participants.some((p) => p.userId === user.id) ? " · mevcut, hedefi güncelle" : ""}</option>)}</select><input name="targetAmount" type="number" min="0" step="0.01" placeholder={`Hedef USD (varsayılan ${campaign.defaultTargetAmount})`} className={control}/><button className={button}>Ata / hedefi güncelle</button></form>
+        <form onSubmit={async (event) => { event.preventDefault(); const result = await send(`/api/admin/campaigns/${campaign.id}/rates`, "POST", formValues(event)); if (result) window.location.reload(); }} className="space-y-2"><p className="text-sm font-semibold">Kur tanımla</p><select name="currency" className={control}><option value="TRY">TRY → USD</option><option value="EUR">EUR → USD</option><option value="USD">USD</option></select><input name="usdPerUnit" type="number" min="0.00000001" step="0.00000001" required defaultValue="1" placeholder="1 birim = kaç USD" className={control}/><button className={button}>Yeni kuru kaydet</button><p className="text-xs text-[var(--muted)]">{campaign.rates.map((rate) => `${rate.currency}: ${rate.usdPerUnit}`).join(" · ") || "Henüz kur yok"}</p></form>
+        <form onSubmit={async (event) => { event.preventDefault(); const values = formValues(event); const result = await send(`/api/admin/campaigns/${campaign.id}/items`, "POST", { ...values, priceTry: values.priceTry || null }); if (result) window.location.reload(); }} className="space-y-2"><p className="text-sm font-semibold">Kalem fiyatı tanımla</p><select name="name" required className={control}>{items.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</select><input name="priceTry" type="number" min="0" step="0.01" placeholder="Fiyat TRY (genel bağış için boş)" className={control}/><button className={button}>Fiyatı kaydet</button></form>
+      </div>
+      {campaign.participants.length > 0 && <div className="mt-6 flex flex-wrap gap-2">{campaign.participants.map((p) => <span key={p.id} className="rounded-full bg-[var(--background)] px-3 py-1.5 text-xs">{p.fullName} · ${p.targetAmount}</span>)}</div>}
+    </article>)}</section>
+  </div>;
+}
+
+const control = "w-full rounded-xl border border-[var(--line)] bg-white px-3.5 py-3 text-sm";
+const button = "rounded-xl bg-[var(--brand)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50";
+function statusText(status: string) { return ({ DRAFT: "Taslak", ACTIVE: "Aktif", CLOSED: "Kapalı", ARCHIVED: "Arşiv" } as Record<string, string>)[status] ?? status; }
