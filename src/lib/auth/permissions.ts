@@ -1,7 +1,6 @@
-import type { DonationWhereInput } from "@prisma/client";
-import type { UserRole } from "@prisma/client";
+import type { Prisma, UserRole } from "@prisma/client";
 
-export function donationReadScope(user: { id: string; role: UserRole }): DonationWhereInput {
+export function donationReadScope(user: { id: string; role: UserRole }): Prisma.DonationWhereInput {
   return user.role === "SUPER_ADMIN" ? {} : { recordedById: user.id };
 }
 
