@@ -1,0 +1,32 @@
+# Hayır Takip
+
+Yardım organizasyonlarının kampanya ve bağış takibi için Türkçe web uygulaması.
+
+## Gereksinimler
+
+- Node.js 20.9 veya üzeri
+- Vercel projesi
+- PostgreSQL
+- `DATABASE_URL` ve `TOTP_ENCRYPTION_KEY`
+
+## İlk kurulum
+
+1. Vercel projesini/Git bağlantısını kurun ve Preview/Development/Production değişkenlerini tanımlayın. Secret değerleri kaynak koduna eklemeyin.
+2. `.env.example` dosyasındaki anahtar adlarını sağlayıcıdaki değerlerle eşleyin. Local `.env.local` dosyası git'e eklenmez.
+3. Bağımlılıkları kurup Prisma istemcisini oluşturun; ilk migration'ı development veritabanına uygulayın.
+4. `npm run admin:bootstrap` ile Yusuf Tunalı için ilk SUPER_ADMIN hesabını etkileşimli terminalde oluşturun. Geçici şifre ekrana yazılmaz; ilk girişte değiştirilir.
+5. Admin girişinde TOTP kurulumunu tamamlayın, ardından kampanyayı aktif edin ve TRY/EUR kurlarını girin.
+
+Üretimde `npm run db:deploy` kullanılır. Preview ve Production ayrı veritabanı/bucket kullanmalıdır.
+
+## Güvenlik notları
+
+- Uygulama ödeme almaz; harici kanallardaki işlemleri kaydeder.
+- Collector API kapsamı `recordedById` ile sınırlandırılır. Admin mutasyonları her route'ta sunucu tarafında kontrol edilir.
+- Session tokenları hashlenerek saklanır; cookie `HttpOnly`, `SameSite=Lax`, Production'da `Secure` olur.
+- TOTP secret'ları AES-256-GCM ile şifrelenir. `TOTP_ENCRYPTION_KEY` base64 kodlu 32 byte olmalıdır.
+- Paralar Decimal olarak işlenir; bağış kuru ve tahsis fiyatı kayıt anında snapshot olarak saklanır.
+
+## Geliştirme aşamaları
+
+Gereksinim, mimari, veri modeli, migration ve faz sıralaması için `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATA_MODEL.md` ve `IMPLEMENTATION_PLAN.md` dosyalarına bakın.
