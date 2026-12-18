@@ -12,7 +12,9 @@ export const maxDuration = 30;
 const schema = z.object({
   token: z.string().min(32).max(256),
   password: z.string().regex(/^\d{8}$/),
-  passwordConfirmation: z.string().regex(/^\d{8}$/)
+  passwordConfirmation: z.string().regex(/^\d{8}$/),
+  fullName: z.string().trim().min(3).max(160).optional(),
+  username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,64}$/).optional()
 }).refine((value) => value.password === value.passwordConfirmation, {
   path: ["passwordConfirmation"],
   message: "Şifreler aynı olmalıdır."
@@ -48,21 +50,24 @@ export async function POST(request: Request) {
     }
     await clearFailedAttempts(attemptKey);
 
+    const previewSetup = process.env.VERCEL_ENV === "preview";
+    const fullName = previewSetup ? parsed.data.fullName ?? "Yusuf Tunalı" : "Yusuf Tunalı";
+    const username = previewSetup ? parsed.data.username ?? "yusuf.tunali" : "yusuf.tunali";
     const passwordHash = await hash(parsed.data.password, { memoryCost: 65536, timeCost: 3, parallelism: 1 });
     const user = await db.$transaction(async (tx) => {
       const existing = await tx.user.findFirst({ where: { role: "SUPER_ADMIN" }, select: { id: true } });
       if (existing) return null;
 
       const created = await tx.user.create({ data: {
-        fullName: "Yusuf Tunalı",
-        username: "yusuf.tunali",
+        fullName,
+        username,
         passwordHash,
         role: "SUPER_ADMIN",
         mustChangePassword: true,
         isActive: true
       } });
       await tx.auditLog.create({ data: { action: "SUPER_ADMIN_BOOTSTRAPPED", entityType: "User", entityId: created.id } });
-      return { id: created.id, username: created.username };
+      return { id: created.id, fullName: created.fullName, username: created.username };
     });
 
     if (!user) return NextResponse.json({ error: "Baş yönetici hesabı daha önce oluşturulmuş." }, { status: 409 });
