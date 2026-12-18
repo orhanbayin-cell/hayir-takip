@@ -6,6 +6,14 @@ import { apiUser } from "@/lib/auth/guards";
 
 const schema = z.object({ name: z.string().trim().min(2).max(160), priceTry: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/).nullable() });
 
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const user = await apiUser();
+  if (!user || user.role !== "SUPER_ADMIN") return NextResponse.json({ error: "Yönetici yetkisi gerekli." }, { status: 403 });
+  const { id: campaignId } = await context.params;
+  const items = await db.campaignAssistanceItem.findMany({ where: { campaignId, validTo: null }, include: { item: true }, orderBy: { item: { name: "asc" } } });
+  return NextResponse.json({ items });
+}
+
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await apiUser();
   if (!user || user.role !== "SUPER_ADMIN") return NextResponse.json({ error: "Yönetici yetkisi gerekli." }, { status: 403 });
