@@ -73,6 +73,9 @@ export async function POST(request: Request) {
     if (errorCode === "P2002") {
       return NextResponse.json({ error: "Baş yönetici hesabı daha önce oluşturulmuş." }, { status: 409 });
     }
+    if (errorCode === "P1000") {
+      return NextResponse.json({ error: "Veritabanı kimlik bilgileri doğrulanamadı. Yönetici bağlantı ayarlarını kontrol etmeli." }, { status: 503 });
+    }
     const databaseCode = typeof details?.meta?.code === "string" ? details.meta.code : "unknown";
     console.error("Initial admin setup failed", {
       type: error instanceof Error ? error.name : "UnknownError",
