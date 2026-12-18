@@ -55,7 +55,7 @@ export function InitialAdminForm() {
       </label>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <button disabled={pending} className="w-full rounded-xl bg-[var(--brand)] px-4 py-3 font-semibold text-white disabled:opacity-60">{pending ? "Hesap oluşturuluyor…" : "Hesabı oluştur"}</button>
-      <p className="text-xs text-[var(--muted)]">Bu geçici şifre yalnızca ilk giriş içindir. Hesabı açtıktan sonra en az 12 karakterli yeni şifre belirlemeniz gerekir.</p>
+      <p className="text-xs text-[var(--muted)]">Bu geçici şifre yalnızca ilk giriş içindir. Hesabı açtıktan sonra en az 8 karakterli yeni şifre belirlemeniz gerekir.</p>
     </form>
   );
 }
