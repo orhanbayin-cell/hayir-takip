@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default function InitialSetupPage() {
   const enabled = Boolean(process.env.ADMIN_BOOTSTRAP_TOKEN && process.env.ADMIN_BOOTSTRAP_TOKEN.length >= 32);
+  const allowCustomAdmin = process.env.VERCEL_ENV === "preview";
 
   return (
     <main className="grid min-h-screen place-items-center px-5 py-10">
@@ -13,8 +14,8 @@ export default function InitialSetupPage() {
         {enabled ? (
           <>
             <h1 className="mt-6 text-2xl font-semibold tracking-tight">Baş yönetici hesabı</h1>
-            <p className="mt-2 text-sm text-[var(--muted)]">Yusuf Tunalı hesabı için kurulum kodunu ve geçici şifreyi girin. Şifre ilk girişte değiştirilecektir.</p>
-            <InitialAdminForm />
+            <p className="mt-2 text-sm text-[var(--muted)]">{allowCustomAdmin ? "Preview test hesabı için yönetici adını ve kullanıcı adını seçin. Production ilk yöneticisi Yusuf Tunalı olarak kalır." : "Yusuf Tunalı hesabı için kurulum kodunu ve geçici şifreyi girin. Şifre ilk girişte değiştirilecektir."}</p>
+            <InitialAdminForm allowCustomAdmin={allowCustomAdmin} />
           </>
         ) : (
           <>
