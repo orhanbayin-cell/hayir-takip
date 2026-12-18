@@ -3,9 +3,10 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 
-export function InitialAdminForm() {
+export function InitialAdminForm({ allowCustomAdmin = false }: { allowCustomAdmin?: boolean }) {
   const [error, setError] = useState("");
   const [complete, setComplete] = useState(false);
+  const [createdName, setCreatedName] = useState("Baş yönetici");
   const [pending, setPending] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -20,7 +21,8 @@ export function InitialAdminForm() {
       body: JSON.stringify({
         token: form.get("token"),
         password: form.get("password"),
-        passwordConfirmation: form.get("passwordConfirmation")
+        passwordConfirmation: form.get("passwordConfirmation"),
+        ...(allowCustomAdmin ? { fullName: form.get("fullName"), username: form.get("username") } : {})
       })
     }).catch(() => null);
     const result = await response?.json().catch(() => null);
@@ -29,6 +31,7 @@ export function InitialAdminForm() {
       setError(result?.error ?? "Kurulum tamamlanamadı. Tekrar deneyin.");
       return;
     }
+    setCreatedName(result?.user?.fullName ?? "Baş yönetici");
     setComplete(true);
     formElement.reset();
   }
@@ -36,7 +39,7 @@ export function InitialAdminForm() {
   if (complete) {
     return (
       <div className="mt-6 space-y-4">
-        <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">Yusuf Tunalı hesabı oluşturuldu. Girişte şifrenizi değiştirin ve TOTP kurulumunu tamamlayın.</p>
+        <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">{createdName} hesabı oluşturuldu. Girişte şifrenizi değiştirin ve TOTP kurulumunu tamamlayın.</p>
         <Link href="/giris" className="inline-flex rounded-xl bg-[var(--brand)] px-4 py-3 font-semibold text-white">Giriş yap</Link>
       </div>
     );
@@ -44,6 +47,16 @@ export function InitialAdminForm() {
 
   return (
     <form className="mt-7 space-y-4" onSubmit={submit}>
+      {allowCustomAdmin && (
+        <>
+          <label className="block text-sm font-medium">Yönetici adı soyadı
+            <input required name="fullName" defaultValue="Orhan Bayın" autoComplete="name" maxLength={160} className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]" />
+          </label>
+          <label className="block text-sm font-medium">Kullanıcı adı
+            <input required name="username" defaultValue="orhan.bayin" autoComplete="username" pattern="[a-z0-9._-]{3,64}" maxLength={64} className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]" />
+          </label>
+        </>
+      )}
       <label className="block text-sm font-medium">Kurulum kodu
         <input required name="token" type="password" autoComplete="off" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]" />
       </label>
