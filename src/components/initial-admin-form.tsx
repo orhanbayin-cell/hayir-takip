@@ -47,15 +47,15 @@ export function InitialAdminForm() {
       <label className="block text-sm font-medium">Kurulum kodu
         <input required name="token" type="password" autoComplete="off" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]" />
       </label>
-      <label className="block text-sm font-medium">Geçici şifre
-        <input required name="password" type="password" minLength={12} maxLength={200} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]" />
+      <label className="block text-sm font-medium">Geçici şifre (8 rakam)
+        <input required name="password" type="password" inputMode="numeric" pattern="[0-9]{8}" minLength={8} maxLength={8} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]" />
       </label>
       <label className="block text-sm font-medium">Geçici şifreyi tekrar girin
-        <input required name="passwordConfirmation" type="password" minLength={12} maxLength={200} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]" />
+        <input required name="passwordConfirmation" type="password" inputMode="numeric" pattern="[0-9]{8}" minLength={8} maxLength={8} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]" />
       </label>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <button disabled={pending} className="w-full rounded-xl bg-[var(--brand)] px-4 py-3 font-semibold text-white disabled:opacity-60">{pending ? "Hesap oluşturuluyor…" : "Hesabı oluştur"}</button>
-      <p className="text-xs text-[var(--muted)]">Şifre bana gönderilmez veya kaydedilmez; hesabı açtıktan sonra ilk girişte değiştirmeniz gerekir.</p>
+      <p className="text-xs text-[var(--muted)]">Bu geçici şifre yalnızca ilk giriş içindir. Hesabı açtıktan sonra en az 12 karakterli yeni şifre belirlemeniz gerekir.</p>
     </form>
   );
 }
