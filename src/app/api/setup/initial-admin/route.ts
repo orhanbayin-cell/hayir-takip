@@ -7,6 +7,7 @@ import { clearFailedAttempts, isRateLimited, recordFailedAttempt } from "@/lib/a
 import { sha256 } from "@/lib/auth/crypto";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 
 const schema = z.object({
   token: z.string().min(32).max(256),
