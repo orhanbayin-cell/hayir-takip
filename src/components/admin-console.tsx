@@ -63,7 +63,7 @@ export function AdminConsole({ campaigns, users, items }: { campaigns: Campaign[
           <button type="button" disabled={busy} onClick={() => syncRates(campaign.id)} className="w-full rounded-xl border border-[var(--line)] px-4 py-3 text-sm font-semibold disabled:opacity-50">TCMB’den şimdi al</button>
           <p className="text-xs text-[var(--muted)]">TCMB satış kuru alınır. Bağış hesabında 1 para biriminin USD karşılığı saklanır; geçmiş bağışlar değişmez.</p>
           <div className="rounded-xl bg-[var(--background)] p-3 text-xs">
-            <p className="font-semibold">TCMB satış kuru</p>
+            <p className="font-semibold">Kampanyanın TRY karşılığı</p>
             {(() => {
               const usdPerTry = Number(campaign.rates.find((rate) => rate.currency === "TRY")?.usdPerUnit);
               const eurPerUnit = Number(campaign.rates.find((rate) => rate.currency === "EUR")?.usdPerUnit);
