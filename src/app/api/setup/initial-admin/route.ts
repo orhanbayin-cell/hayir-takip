@@ -68,21 +68,16 @@ export async function POST(request: Request) {
     if (!user) return NextResponse.json({ error: "Baş yönetici hesabı daha önce oluşturulmuş." }, { status: 409 });
     return NextResponse.json({ user, message: "Hesap oluşturuldu. Şimdi giriş yapıp yeni şifrenizi belirleyin ve TOTP kurulumunu tamamlayın." }, { status: 201 });
   } catch (error) {
-    const details = error as { code?: unknown; meta?: { code?: unknown; message?: unknown }; message?: unknown };
+    const details = error as { code?: unknown; meta?: { code?: unknown } };
     const errorCode = typeof details?.code === "string" ? details.code : "unknown";
     if (errorCode === "P2002") {
       return NextResponse.json({ error: "Baş yönetici hesabı daha önce oluşturulmuş." }, { status: 409 });
     }
-    const rawMessage = typeof details?.message === "string" ? details.message : "";
-    const safeMessage = rawMessage
-      .replace(/postgres(?:ql)?:\\/\\/[^\\s"'\x60]+/gi, "[redacted-database-url]")
-      .replace(/(password|token|secret)\\s*[:=]\\s*[^,\\s;]+/gi, "$1=[redacted]")
-      .slice(0, 400);
+    const databaseCode = typeof details?.meta?.code === "string" ? details.meta.code : "unknown";
     console.error("Initial admin setup failed", {
       type: error instanceof Error ? error.name : "UnknownError",
       code: errorCode,
-      databaseCode: typeof details?.meta?.code === "string" ? details.meta.code : undefined,
-      message: safeMessage
+      databaseCode
     });
     return NextResponse.json({ error: "Veritabanına bağlanılamadı. Lütfen tekrar deneyin." }, { status: 503 });
   }
