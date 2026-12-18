@@ -21,7 +21,7 @@ Yalnız atandığı kampanyalarda kendi bağışlarını oluşturabilir ve göre
 1. **Kimlik ve kullanıcılar:** E-posta gerektirmeyen kullanıcı adı/parola girişi; açık kayıt yok; admin hesapları oluşturur, devre dışı bırakır ve geçici parola belirler. İlk oturumda parola değişimi zorunludur. Admin için TOTP ikinci faktör.
 2. **Kampanyalar:** Ad, açıklama, başlangıç/bitiş, durum, varsayılan kişi hedefi ve hedef para birimi. Varsayılan hedef 10.000 USD. Kampanya toplam hedefi atanan kişisel hedeflerin toplamıdır.
 3. **Katılımcılar:** Kampanya-kullanıcı ataması ve kişi bazında hedef. Bir kampanyada aynı kullanıcı için tek aktif katılım.
-4. **Parametreler:** Yardım kalemleri ve fiyatları, kampanya döviz kurları. Fiyat/kur değişiklikleri geçmiş kayıtlara yansımaz. Başlangıç kalemleri ve fiyatları `DATA_MODEL.md` içindedir.
+4. **Parametreler:** Yardım kalemleri ve fiyatları, kampanya döviz kurları. TCMB döviz satış kurları iş günlerinde otomatik alınır; admin Preview'da elle senkron başlatabilir. Hafta sonu ve resmî tatillerde son yayımlanan bülten kullanılır. Kaynak/tarih saklanır; manuel kur girişi de mümkündür. Fiyat/kur değişiklikleri geçmiş bağış kayıtlarına yansımaz. Başlangıç kalemleri ve fiyatları `DATA_MODEL.md` içindedir.
 5. **Bağışlar:** Bağışçı adı, tarih, orijinal tutar/para birimi (TRY/USD/EUR), yardım türleri ve opsiyonel adet, ödeme kanalı, taahhüt/ödeme bildirimi/doğrulama/iptal durumu, referans/dekont, açıklama, kampanya ve kaydeden kullanıcı. Kayıt zamanı ve USD karşılığı sunucu tarafından sabitlenir.
 6. **Dağılım:** Bağış tek kaleme, birden fazla kaleme veya genel bağışa ayrılabilir. Bir bağışın tutarı toplam bağış olarak yalnız bir kez sayılır. Tahsisler tutarın üzerinde olamaz; tahsis edilmeyen bakiye genel/serbest kısım olarak kalabilir.
 7. **Toplamlar:** Taahhüt, bildirilen ödeme ve doğrulanmış ödeme ayrı raporlanır. Hedef gerçekleşmesi yalnız doğrulanmış, iptal edilmemiş bağışlardan hesaplanır. Para hesapları PostgreSQL `NUMERIC`/uygulama `Decimal` ile yapılır.
@@ -55,6 +55,6 @@ Yalnız atandığı kampanyalarda kendi bağışlarını oluşturabilir ve göre
 
 - Zamanlar veritabanında UTC saklanır; arayüz `Europe/Istanbul` olarak gösterir.
 - Kampanya hedef para birimi USD; başlangıç kişi hedefi 10.000 USD.
-- Kur, **1 birim kaynak para başına USD** olarak saklanır (USD=1). Her bağış, kayıt anındaki kur değerini ve hesaplanan USD karşılığını taşır.
+- Kur, **1 birim kaynak para başına USD** olarak saklanır (USD=1). TCMB döviz satış değerlerinden TRY→USD için 1/USDTRY, EUR→USD için EURTRY/USDTRY hesaplanır. Her bağış, kayıt anındaki kur değerini ve hesaplanan USD karşılığını taşır.
 - COLLECTOR düzenleme sınırları yalnız doğrulanmamış kayıtlar içindir. Doğrulanmış kayıt yalnız admin tarafından gerekçeli düzeltme/ters kayıt akışıyla değiştirilebilir.
 - Mükerrer kontrolü önce uyarı ve admin incelemesidir; aynı tutarlı meşru bağışları engelleyecek kesin bir eşsiz anahtar varsayılmaz.

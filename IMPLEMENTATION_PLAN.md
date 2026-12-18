@@ -13,7 +13,7 @@
 
 - Kullanıcı ekleme/düzenleme/aktif-pasif/geçici parola.
 - Kampanya CRUD, katılımcı atama, kişisel hedef.
-- Yardım kalemi ve tarihçeli TRY fiyatları; kampanya döviz kurları.
+- Yardım kalemi ve tarihçeli TRY fiyatları; TCMB günlük XML kur senkronu, admin manuel Preview tetiklemesi ve kampanya kur snapshot'ları.
 - İlk kampanya/kalemlerin sentetik olmayan parametre seed'i; parola ve kur yok.
 
 ## Faz 3 – Bağış girişi ve takibi

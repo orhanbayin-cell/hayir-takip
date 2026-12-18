@@ -9,6 +9,7 @@ Yardım organizasyonlarının kampanya ve bağış takibi için Türkçe web uyg
 - PostgreSQL
 - `DATABASE_URL`, `DATABASE_URL_UNPOOLED` ve `TOTP_ENCRYPTION_KEY`
 - `ADMIN_BOOTSTRAP_TOKEN` yalnızca ilk yönetici hesabını web üzerinden açmak için geçici olarak kullanılır.
+- `CRON_SECRET` TCMB kur senkronu için Production zamanlanmış görevi etkinleştirmeden önce tanımlanır.
 
 ## İlk kurulum
 
@@ -16,9 +17,9 @@ Yardım organizasyonlarının kampanya ve bağış takibi için Türkçe web uyg
 2. `.env.example` dosyasındaki anahtar adlarını sağlayıcıdaki değerlerle eşleyin. Local `.env.local` dosyası git'e eklenmez.
 3. Bağımlılıkları kurup Prisma istemcisini oluşturun; ilk migration'ı development veritabanına uygulayın.
 4. Preview için `ADMIN_BOOTSTRAP_TOKEN` olarak en az 32 karakterlik rastgele bir secret tanımlayın ve `/ilk-kurulum` sayfasında Yusuf Tunalı hesabını oluşturun. Hesap açıldıktan sonra tokenı Vercel'den kaldırın. Alternatif olarak `npm run admin:bootstrap` komutu etkileşimli terminalde kullanılabilir.
-5. Admin girişinde TOTP kurulumunu tamamlayın, ardından kampanyayı aktif edin ve TRY/EUR kurlarını girin.
+5. Admin girişinde TOTP kurulumunu tamamlayın, kampanyayı aktif edin ve Preview yönetim ekranında “TCMB’den şimdi al” ile kurları doğrulayın. Production günlük senkronu için `CRON_SECRET` gereklidir.
 
-Üretimde `npm run db:deploy` kullanılır. Preview ve Production ayrı veritabanı/bucket kullanmalıdır.
+Preview migration'ları Preview build sırasında uygulanır. Production migration'ları release öncesinde `npm run db:deploy` ile ayrı uygulanır. Preview ve Production ayrı veritabanı/bucket kullanmalıdır.
 
 ## Vercel önizleme akışı
 

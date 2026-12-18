@@ -19,7 +19,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const now = new Date();
   const rate = await db.$transaction(async (tx) => {
     await tx.campaignExchangeRate.updateMany({ where: { campaignId, currency: parsed.data.currency, validTo: null }, data: { validTo: now } });
-    const created = await tx.campaignExchangeRate.create({ data: { campaignId, currency: parsed.data.currency, usdPerUnit, validFrom: now, createdById: user.id } });
+    const created = await tx.campaignExchangeRate.create({ data: { campaignId, currency: parsed.data.currency, usdPerUnit, source: "MANUAL", sourceDate: null, validFrom: now, createdById: user.id } });
     await tx.auditLog.create({ data: { actorId: user.id, action: "EXCHANGE_RATE_CREATED", entityType: "CampaignExchangeRate", entityId: created.id, changes: { currency: created.currency, usdPerUnit: created.usdPerUnit.toString() } } });
     return created;
   });
