@@ -12,8 +12,8 @@ export const maxDuration = 30;
 
 const schema = z.object({
   token: z.string().min(32).max(256),
-  password: z.string().regex(/^\d{8}$/),
-  passwordConfirmation: z.string().regex(/^\d{8}$/)
+  password: z.string().regex(/^\\d{8}$/),
+  passwordConfirmation: z.string().regex(/^\\d{8}$/)
 }).refine((value) => value.password === value.passwordConfirmation, {
   path: ["passwordConfirmation"],
   message: "Şifreler aynı olmalıdır."
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const attemptKey = sha256(`initial-admin\u0000${ip}`);
+  const attemptKey = sha256(`initial-admin\\u0000${ip}`);
   try {
     if (await isRateLimited(attemptKey)) {
       return NextResponse.json({ error: "Çok fazla deneme yapıldı. Bir süre sonra tekrar deneyin." }, { status: 429 });
@@ -51,7 +51,6 @@ export async function POST(request: Request) {
 
     const passwordHash = await hash(parsed.data.password, { memoryCost: 65536, timeCost: 3, parallelism: 1 });
     const user = await db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('hayir-takip-initial-admin')::bigint)`;
       const existing = await tx.user.findFirst({ where: { role: "SUPER_ADMIN" }, select: { id: true } });
       if (existing) return null;
 
@@ -73,7 +72,8 @@ export async function POST(request: Request) {
     if (error instanceof PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json({ error: "Baş yönetici hesabı daha önce oluşturulmuş." }, { status: 409 });
     }
-    console.error("Initial admin setup failed", error instanceof Error ? error.name : "UnknownError");
+    const errorCode = error instanceof PrismaClientKnownRequestError ? error.code : "unknown";
+    console.error("Initial admin setup failed", { type: error instanceof Error ? error.name : "UnknownError", code: errorCode });
     return NextResponse.json({ error: "Veritabanına bağlanılamadı. Lütfen tekrar deneyin." }, { status: 503 });
   }
 }
