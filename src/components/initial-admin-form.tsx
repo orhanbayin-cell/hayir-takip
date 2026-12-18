@@ -1,0 +1,61 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+
+export function InitialAdminForm() {
+  const [error, setError] = useState("");
+  const [complete, setComplete] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setPending(true);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const response = await fetch("/api/setup/initial-admin", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        token: form.get("token"),
+        password: form.get("password"),
+        passwordConfirmation: form.get("passwordConfirmation")
+      })
+    }).catch(() => null);
+    const result = await response?.json().catch(() => null);
+    setPending(false);
+    if (!response?.ok) {
+      setError(result?.error ?? "Kurulum tamamlanamadı. Tekrar deneyin.");
+      return;
+    }
+    setComplete(true);
+    formElement.reset();
+  }
+
+  if (complete) {
+    return (
+      <div className="mt-6 space-y-4">
+        <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">Yusuf Tunalı hesabı oluşturuldu. Girişte şifrenizi değiştirin ve TOTP kurulumunu tamamlayın.</p>
+        <Link href="/giris" className="inline-flex rounded-xl bg-[var(--brand)] px-4 py-3 font-semibold text-white">Giriş yap</Link>
+      </div>
+    );
+  }
+
+  return (
+    <form className="mt-7 space-y-4" onSubmit={submit}>
+      <label className="block text-sm font-medium">Kurulum kodu
+        <input required name="token" type="password" autoComplete="off" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]" />
+      </label>
+      <label className="block text-sm font-medium">Geçici şifre
+        <input required name="password" type="password" minLength={12} maxLength={200} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]" />
+      </label>
+      <label className="block text-sm font-medium">Geçici şifreyi tekrar girin
+        <input required name="passwordConfirmation" type="password" minLength={12} maxLength={200} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]" />
+      </label>
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      <button disabled={pending} className="w-full rounded-xl bg-[var(--brand)] px-4 py-3 font-semibold text-white disabled:opacity-60">{pending ? "Hesap oluşturuluyor…" : "Hesabı oluştur"}</button>
+      <p className="text-xs text-[var(--muted)]">Şifre bana gönderilmez veya kaydedilmez; hesabı açtıktan sonra ilk girişte değiştirmeniz gerekir.</p>
+    </form>
+  );
+}

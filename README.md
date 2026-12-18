@@ -8,13 +8,14 @@ Yardım organizasyonlarının kampanya ve bağış takibi için Türkçe web uyg
 - Vercel projesi
 - PostgreSQL
 - `DATABASE_URL`, `DATABASE_URL_UNPOOLED` ve `TOTP_ENCRYPTION_KEY`
+- `ADMIN_BOOTSTRAP_TOKEN` yalnızca ilk yönetici hesabını web üzerinden açmak için geçici olarak kullanılır.
 
 ## İlk kurulum
 
 1. Vercel projesini/Git bağlantısını kurun ve Preview/Development/Production değişkenlerini tanımlayın. Secret değerleri kaynak koduna eklemeyin.
 2. `.env.example` dosyasındaki anahtar adlarını sağlayıcıdaki değerlerle eşleyin. Local `.env.local` dosyası git'e eklenmez.
 3. Bağımlılıkları kurup Prisma istemcisini oluşturun; ilk migration'ı development veritabanına uygulayın.
-4. `npm run admin:bootstrap` ile Yusuf Tunalı için ilk SUPER_ADMIN hesabını etkileşimli terminalde oluşturun. Geçici şifre ekrana yazılmaz; ilk girişte değiştirilir.
+4. Preview için `ADMIN_BOOTSTRAP_TOKEN` olarak en az 32 karakterlik rastgele bir secret tanımlayın ve `/ilk-kurulum` sayfasında Yusuf Tunalı hesabını oluşturun. Hesap açıldıktan sonra tokenı Vercel'den kaldırın. Alternatif olarak `npm run admin:bootstrap` komutu etkileşimli terminalde kullanılabilir.
 5. Admin girişinde TOTP kurulumunu tamamlayın, ardından kampanyayı aktif edin ve TRY/EUR kurlarını girin.
 
 Üretimde `npm run db:deploy` kullanılır. Preview ve Production ayrı veritabanı/bucket kullanmalıdır.
