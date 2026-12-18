@@ -2,7 +2,6 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { hash } from "@node-rs/argon2";
 import { z } from "zod";
-import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 import { db } from "@/lib/db";
 import { clearFailedAttempts, isRateLimited, recordFailedAttempt } from "@/lib/auth/rate-limit";
 import { sha256 } from "@/lib/auth/crypto";
@@ -69,11 +68,22 @@ export async function POST(request: Request) {
     if (!user) return NextResponse.json({ error: "Baş yönetici hesabı daha önce oluşturulmuş." }, { status: 409 });
     return NextResponse.json({ user, message: "Hesap oluşturuldu. Şimdi giriş yapıp yeni şifrenizi belirleyin ve TOTP kurulumunu tamamlayın." }, { status: 201 });
   } catch (error) {
-    if (error instanceof PrismaClientKnownRequestError && error.code === "P2002") {
+    const details = error as { code?: unknown; meta?: { code?: unknown; message?: unknown }; message?: unknown };
+    const errorCode = typeof details?.code === "string" ? details.code : "unknown";
+    if (errorCode === "P2002") {
       return NextResponse.json({ error: "Baş yönetici hesabı daha önce oluşturulmuş." }, { status: 409 });
     }
-    const errorCode = error instanceof PrismaClientKnownRequestError ? error.code : "unknown";
-    console.error("Initial admin setup failed", { type: error instanceof Error ? error.name : "UnknownError", code: errorCode });
+    const rawMessage = typeof details?.message === "string" ? details.message : "";
+    const safeMessage = rawMessage
+      .replace(/postgres(?:ql)?:\\/\\/[^\\s"'\x60]+/gi, "[redacted-database-url]")
+      .replace(/(password|token|secret)\\s*[:=]\\s*[^,\\s;]+/gi, "$1=[redacted]")
+      .slice(0, 400);
+    console.error("Initial admin setup failed", {
+      type: error instanceof Error ? error.name : "UnknownError",
+      code: errorCode,
+      databaseCode: typeof details?.meta?.code === "string" ? details.meta.code : undefined,
+      message: safeMessage
+    });
     return NextResponse.json({ error: "Veritabanına bağlanılamadı. Lütfen tekrar deneyin." }, { status: 503 });
   }
 }
