@@ -15,5 +15,5 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.redirect(new URL("/sifre-degistir?hata=sifre-kosullari", request.url), 303);
   const passwordHash = await hash(parsed.data.password);
   await db.user.update({ where: { id: session.userId }, data: { passwordHash, mustChangePassword: false } });
-  return NextResponse.redirect(new URL(session.user.role === "SUPER_ADMIN" && !session.user.totpEnabledAt ? "/iki-asamali-dogrulama" : "/panel", request.url), 303);
+  return NextResponse.redirect(new URL(session.user.role === "SUPER_ADMIN" && !session.user.totpEnabledAt ? "/iki-asamali-dogrulama" : session.user.role === "USER_ADMIN" ? "/yonetim/kullanicilar" : "/panel", request.url), 303);
 }

@@ -5,9 +5,13 @@ export function donationReadScope(user: { id: string; role: UserRole }): Prisma.
 }
 
 export function canReadDonation(user: { id: string; role: UserRole }, donation: { recordedById: string }) {
-  return user.role === "SUPER_ADMIN" || donation.recordedById === user.id;
+  return user.role === "SUPER_ADMIN" || (user.role === "COLLECTOR" && donation.recordedById === user.id);
 }
 
 export function canReadParticipant(user: { id: string; role: UserRole }, participant: { userId: string }) {
-  return user.role === "SUPER_ADMIN" || participant.userId === user.id;
+  return user.role === "SUPER_ADMIN" || (user.role === "COLLECTOR" && participant.userId === user.id);
+}
+
+export function canManageUser(adminRole: UserRole, targetRole: UserRole) {
+  return adminRole === "SUPER_ADMIN" || (adminRole === "USER_ADMIN" && targetRole === "COLLECTOR");
 }

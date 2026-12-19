@@ -12,7 +12,8 @@
   "git": {
     "deploymentEnabled": {
       "main": true,
-      "first-time-guide": false
+      "first-time-guide": false,
+      "limited-team-admin": false
     }
   }
 }

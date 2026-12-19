@@ -62,6 +62,10 @@ Kaydettikten sonra panelinizde görünür. Aynı bağışı ikinci kez girmemek 
 
 Baş yöneticiyseniz önce **Ayarlar** sayfasında kampanyayı aktif edin, ekip üyelerini oluşturup kampanyaya atayın, hedeflerini ve yardım kalemi fiyatlarını kontrol edin. Ekip ödeme bildirdiğinde **Doğrulama** ekranından kaydı inceleyip onaylayın. Genel dağılımlar ve CSV raporu **Bağış izleme özeti** ekranındadır.
 
+## Ekip yöneticisi
+
+Ekip yöneticisi, baş yöneticinin verdiği sınırlı bir hesaptır. **Ekip yönetimi** ekranından yalnızca yardım toplayan kullanıcıların hesabını açabilir, bilgilerini güncelleyebilir, hesabı durdurabilir ve geçici şifre oluşturabilir. Bu hesap bağışçı adlarını, bağış tutarlarını, hedefleri, kampanya ayarlarını, doğrulama kuyruğunu veya raporları göremez. Yeni ekip hesapları aktif kampanyaya varsayılan hedefle eklenir. Bu rolü ve ilk ekip yöneticisi hesabını baş yönetici atar.
+
 ## Excel listesi
 
 Excel’den toplu yükleme henüz uygulamada açık değil. İçe aktarım için hazırlanan listenin işlem satırlarında **İsim, Ödeme Yeri, Amaç, Tutar** sütunları yeterlidir; sıra numarası isteğe bağlıdır. Listenin sağındaki özet ve toplam alanları yüklemeye dahil edilmemelidir. Yükleme ekranı eklendiğinde önce satırları kontrol edip ödeme yerlerini eşleştirmeniz istenecektir.

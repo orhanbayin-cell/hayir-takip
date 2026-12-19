@@ -6,6 +6,7 @@ import { DonationForm } from "@/components/donation-form";
 export default async function NewDonationPage() {
   const user = await apiUser();
   if (!user) redirect("/giris");
+  if (user.role === "USER_ADMIN") redirect("/yonetim/kullanicilar");
   const campaigns = await db.campaign.findMany({
     where: { status: "ACTIVE", ...(user.role === "COLLECTOR" ? { participants: { some: { userId: user.id } } } : {}) },
     include: { assistanceItems: { where: { validTo: null }, include: { item: true }, orderBy: { validFrom: "desc" } } },
