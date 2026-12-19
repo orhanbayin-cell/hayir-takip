@@ -10,7 +10,7 @@ export default async function DashboardPage() {
   const session = await requireUser();
   const user = session.user;
   const campaign = await db.campaign.findFirst({ where: { status: "ACTIVE", ...(user.role === "COLLECTOR" ? { participants: { some: { userId: user.id } } } : {}) }, orderBy: { startDate: "desc" } });
-  if (!campaign) return <main className="min-h-screen p-6 md:p-12"><header className="mx-auto flex max-w-6xl items-center justify-between"><Brand/><Logout/></header><section className="mx-auto mt-12 max-w-6xl rounded-3xl border border-[var(--line)] bg-white p-8"><h1 className="text-2xl font-semibold">Henüz aktif kampanya yok</h1><p className="mt-2 text-[var(--muted)]">Kampanya aktif edildiğinde bağış takibi burada görünecek.</p></section></main>;
+  if (!campaign) return <main className="min-h-screen p-6 md:p-12"><header className="mx-auto flex max-w-6xl items-center justify-between"><Brand/><div className="flex items-center gap-3">{user.role === "SUPER_ADMIN" && <><Link href="/yonetim" className="rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-medium">Ayarlar</Link><Link href="/yonetim/finans" className="rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-medium">Bağış izleme özeti</Link></>}<Logout/></div></header><section className="mx-auto mt-12 max-w-6xl rounded-3xl border border-[var(--line)] bg-white p-8"><h1 className="text-2xl font-semibold">Henüz aktif kampanya yok</h1><p className="mt-2 text-[var(--muted)]">Kampanya aktif edildiğinde bağış takibi burada görünecek.</p>{user.role === "SUPER_ADMIN" && <Link href="/yonetim" className="mt-6 inline-flex rounded-xl bg-[var(--brand)] px-4 py-3 text-sm font-semibold text-white">Kampanya kurulumuna git</Link>}</section></main>;
 
   const participant = user.role === "COLLECTOR" ? await db.campaignParticipant.findUnique({ where: { campaignId_userId: { campaignId: campaign.id, userId: user.id } } }) : null;
   if (user.role === "COLLECTOR" && !participant) redirect("/giris?hata=kampanya-atamasi-yok");
@@ -34,17 +34,62 @@ export default async function DashboardPage() {
     ["Ödeme bildirildi", formatMoney(reported._sum.amountUsd ?? "0", "USD")],
     ["Doğrulandı", formatMoney(collected, "USD")]
   ];
+  let adminSummaries: AdminPersonSummaryData[] = [];
+  if (user.role === "SUPER_ADMIN") {
+    const [people, participantTargets, allDonations] = await Promise.all([
+      db.user.findMany({
+        where: { OR: [{ id: user.id }, { participations: { some: { campaignId: campaign.id } } }, { donations: { some: { campaignId: campaign.id } } }] },
+        select: { id: true, fullName: true, role: true },
+        orderBy: { fullName: "asc" }
+      }),
+      db.campaignParticipant.findMany({ where: { campaignId: campaign.id }, select: { userId: true, targetAmount: true } }),
+      db.donation.findMany({
+        where: { campaignId: campaign.id, status: { not: "CANCELLED" } },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, recordedById: true, donorName: true, amount: true, amountUsd: true, currency: true, status: true, createdAt: true }
+      })
+    ]);
+    const targetsByUser = new Map(participantTargets.map((row) => [row.userId, row.targetAmount]));
+    const donationsByUser = new Map<string, typeof allDonations>();
+    for (const donation of allDonations) {
+      const current = donationsByUser.get(donation.recordedById) ?? [];
+      current.push(donation);
+      donationsByUser.set(donation.recordedById, current);
+    }
+    adminSummaries = people.map((person) => ({
+      id: person.id,
+      fullName: person.fullName,
+      role: person.role,
+      target: targetsByUser.get(person.id) ?? campaign.defaultTargetAmount,
+      targetSource: targetsByUser.has(person.id) ? "Kişisel hedef" : "Varsayılan kişi hedefi",
+      donations: donationsByUser.get(person.id) ?? []
+    }));
+  }
   return <main className="min-h-screen px-5 py-7 md:px-12 md:py-10">
-    <header className="mx-auto flex max-w-6xl items-center justify-between"><Brand/><div className="flex items-center gap-3">{user.role === "SUPER_ADMIN" && <><a href="/yonetim/bagislar" className="hidden rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-medium sm:inline">Doğrulama</a><a href="/yonetim" className="rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-medium">Yönetim</a></>}<span className="hidden text-sm text-[var(--muted)] sm:inline">{user.fullName}</span><Logout/></div></header>
+    <header className="mx-auto flex max-w-6xl items-center justify-between"><Brand/><div className="flex items-center gap-3">{user.role === "SUPER_ADMIN" && <><a href="/yonetim/finans" className="rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-medium">Bağış izleme</a><a href="/yonetim/bagislar" className="hidden rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-medium sm:inline">Doğrulama</a><a href="/yonetim" className="rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-medium">Ayarlar</a></>}<span className="hidden text-sm text-[var(--muted)] sm:inline">{user.fullName}</span><Logout/></div></header>
     <div className="mx-auto mt-10 max-w-6xl">
-      <p className="text-sm font-medium text-[var(--brand)]">{campaign.name}</p><div className="mt-2 flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-3xl font-semibold tracking-tight">Merhaba, {user.fullName.split(" ")[0]}</h1><p className="mt-2 text-sm text-[var(--muted)]">Bağışlarınızı ve kampanya ilerlemesini takip edin.</p></div><a href="/bagis/yeni" className="rounded-xl bg-[var(--brand)] px-4 py-3 text-sm font-semibold text-white">+ Bağış ekle</a></div>
+      <p className="text-sm font-medium text-[var(--brand)]">{campaign.name}</p><div className="mt-2 flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-3xl font-semibold tracking-tight">Merhaba, {user.fullName.split(" ")[0]}</h1><p className="mt-2 text-sm text-[var(--muted)]">{user.role === "SUPER_ADMIN" ? "Genel kampanya ve kişi bazında ilerlemeyi takip edin." : "Bağışlarınızı ve kampanya ilerlemesini takip edin."}</p></div><a href="/bagis/yeni" className="rounded-xl bg-[var(--brand)] px-4 py-3 text-sm font-semibold text-white">+ Bağış ekle</a></div>
       <section className="mt-7 rounded-3xl border border-[var(--line)] bg-white p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-[var(--muted)]">Hedef gerçekleşmesi</p><p className="mt-1 text-2xl font-semibold">{percentage.toFixed(1)}%</p></div><p className="text-sm text-[var(--muted)]">Kalan {formatMoney(remaining, "USD")}</p></div><div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[var(--brand-soft)]"><div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${percentage}%` }}/></div></section>
       <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{items.map(([label, value]) => <article key={label} className="rounded-2xl border border-[var(--line)] bg-white p-5"><p className="text-sm text-[var(--muted)]">{label}</p><p className="mt-2 text-xl font-semibold">{value}</p></article>)}</section>
+      {user.role === "SUPER_ADMIN" && <section className="mt-7"><div className="mb-4"><h2 className="text-xl font-semibold">Kişi bazında özetler</h2><p className="mt-1 text-sm text-[var(--muted)]">Baş yönetici ve kampanyaya katılan ekip üyeleri, kendi panelindeki özetle aynı biçimde listelenir.</p></div><div className="grid gap-5 lg:grid-cols-2">{adminSummaries.map((person) => <AdminPersonSummary key={person.id} person={person}/>)}</div></section>}
       <section className="mt-7 rounded-3xl border border-[var(--line)] bg-white p-6"><div className="flex items-center justify-between"><div><h2 className="font-semibold">Son bağışlar</h2><p className="mt-1 text-sm text-[var(--muted)]">{donorCount} bağışçı kaydı</p></div><ShieldCheck size={20} className="text-[var(--brand)]"/></div>
         <div className="mt-4 divide-y divide-[var(--line)]">{recent.length ? recent.map((donation) => <div key={donation.id} className="flex items-center justify-between gap-4 py-4"><div><p className="font-medium">{donation.donorName}</p><p className="mt-1 text-xs text-[var(--muted)]">{new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium" }).format(donation.createdAt)} · {statusLabel(donation.status)}</p></div><p className="shrink-0 font-semibold">{formatMoney(donation.amount, donation.currency)}</p></div>) : <p className="py-8 text-center text-sm text-[var(--muted)]">Henüz bağış kaydı yok.</p>}</div>
       </section>
     </div>
   </main>;
+}
+
+type AdminPersonDonation = { id: string; donorName: string; amount: Prisma.Decimal; amountUsd: Prisma.Decimal; currency: string; status: string; createdAt: Date };
+type AdminPersonSummaryData = { id: string; fullName: string; role: string; target: Prisma.Decimal; targetSource: string; donations: AdminPersonDonation[] };
+function AdminPersonSummary({ person }: { person: AdminPersonSummaryData }) {
+  const pledged = person.donations.filter((row) => row.status === "PLEDGED").reduce((sum, row) => sum.plus(row.amountUsd), new Prisma.Decimal(0));
+  const reported = person.donations.filter((row) => row.status === "PAYMENT_REPORTED").reduce((sum, row) => sum.plus(row.amountUsd), new Prisma.Decimal(0));
+  const verified = person.donations.filter((row) => row.status === "PAYMENT_VERIFIED").reduce((sum, row) => sum.plus(row.amountUsd), new Prisma.Decimal(0));
+  const donorCount = new Set(person.donations.map((row) => row.donorName)).size;
+  const percent = person.target.gt(0) ? Math.min(verified.div(person.target).mul(100).toNumber(), 100) : 0;
+  const remaining = Prisma.Decimal.max(person.target.minus(verified), 0);
+  const metrics = [["Hedef", formatMoney(person.target, "USD")], ["Taahhüt", formatMoney(pledged, "USD")], ["Ödeme bildirildi", formatMoney(reported, "USD")], ["Doğrulandı", formatMoney(verified, "USD")]];
+  return <article className="rounded-3xl border border-[var(--line)] bg-white p-5 md:p-6"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-lg font-semibold">{person.fullName}</h3><p className="mt-1 text-xs text-[var(--muted)]">{person.role === "SUPER_ADMIN" ? "Baş yönetici" : "Ekip üyesi"} · {donorCount} bağışçı · {person.donations.length} kayıt</p></div><p className="text-right text-sm text-[var(--muted)]">{person.targetSource}</p></div><div className="mt-5 rounded-2xl bg-[var(--background)] p-4"><div className="flex items-center justify-between gap-3"><div><p className="text-sm text-[var(--muted)]">Hedef gerçekleşmesi</p><p className="mt-1 text-xl font-semibold">{percent.toFixed(1)}%</p></div><p className="text-right text-sm text-[var(--muted)]">Kalan {formatMoney(remaining, "USD")}</p></div><div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[var(--brand-soft)]"><div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${percent}%` }}/></div></div><div className="mt-3 grid gap-2 sm:grid-cols-2">{metrics.map(([label, value]) => <div key={label} className="rounded-xl border border-[var(--line)] p-3"><p className="text-xs text-[var(--muted)]">{label}</p><p className="mt-1 font-semibold">{value}</p></div>)}</div><div className="mt-4 border-t border-[var(--line)] pt-3"><p className="text-sm font-semibold">Son bağışlar</p><div className="mt-2 divide-y divide-[var(--line)]">{person.donations.slice(0, 3).map((donation) => <div key={donation.id} className="flex items-center justify-between gap-3 py-2 text-sm"><span><span className="font-medium">{donation.donorName}</span><span className="ml-2 text-xs text-[var(--muted)]">{statusLabel(donation.status)}</span></span><span className="shrink-0 font-semibold">{formatMoney(donation.amount, donation.currency)}</span></div>)}{person.donations.length === 0 && <p className="py-3 text-sm text-[var(--muted)]">Henüz bağış kaydı yok.</p>}</div></div></article>;
 }
 
 function Brand() { return <Link href="/" className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]"><HandHeart size={21}/></span><span className="font-semibold">Hayır Takip</span></Link>; }

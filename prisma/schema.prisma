@@ -5,7 +5,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 enum UserRole {
@@ -151,11 +151,13 @@ model CampaignExchangeRate {
   campaignId    String    @map("campaign_id") @db.Uuid
   currency      Currency
   usdPerUnit    Decimal   @map("usd_per_unit") @db.Decimal(18, 8)
+  source         String    @default("MANUAL") @db.VarChar(16)
+  sourceDate     DateTime? @map("source_date") @db.Date
   validFrom     DateTime  @default(now()) @map("valid_from") @db.Timestamptz(6)
   validTo       DateTime? @map("valid_to") @db.Timestamptz(6)
-  createdById   String    @map("created_by_id") @db.Uuid
+  createdById   String?   @map("created_by_id") @db.Uuid
   campaign      Campaign  @relation(fields: [campaignId], references: [id], onDelete: Restrict)
-  createdBy     User      @relation("ExchangeRateCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy     User?     @relation("ExchangeRateCreator", fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([campaignId, currency, validFrom])
   @@map("campaign_exchange_rates")

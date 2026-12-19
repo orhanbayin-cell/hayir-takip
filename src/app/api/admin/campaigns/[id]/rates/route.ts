@@ -6,6 +6,14 @@ import { apiUser } from "@/lib/auth/guards";
 
 const schema = z.object({ currency: z.nativeEnum(Currency), usdPerUnit: z.string().regex(/^\d{1,10}(\.\d{1,8})?$/) });
 
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const user = await apiUser();
+  if (!user || user.role !== "SUPER_ADMIN") return NextResponse.json({ error: "Yönetici yetkisi gerekli." }, { status: 403 });
+  const { id: campaignId } = await context.params;
+  const rates = await db.campaignExchangeRate.findMany({ where: { campaignId, validTo: null }, orderBy: { currency: "asc" } });
+  return NextResponse.json({ rates });
+}
+
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await apiUser();
   if (!user || user.role !== "SUPER_ADMIN") return NextResponse.json({ error: "Yönetici yetkisi gerekli." }, { status: 403 });
@@ -19,7 +27,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const now = new Date();
   const rate = await db.$transaction(async (tx) => {
     await tx.campaignExchangeRate.updateMany({ where: { campaignId, currency: parsed.data.currency, validTo: null }, data: { validTo: now } });
-    const created = await tx.campaignExchangeRate.create({ data: { campaignId, currency: parsed.data.currency, usdPerUnit, validFrom: now, createdById: user.id } });
+    const created = await tx.campaignExchangeRate.create({ data: { campaignId, currency: parsed.data.currency, usdPerUnit, source: "MANUAL", sourceDate: null, validFrom: now, createdById: user.id } });
     await tx.auditLog.create({ data: { actorId: user.id, action: "EXCHANGE_RATE_CREATED", entityType: "CampaignExchangeRate", entityId: created.id, changes: { currency: created.currency, usdPerUnit: created.usdPerUnit.toString() } } });
     return created;
   });

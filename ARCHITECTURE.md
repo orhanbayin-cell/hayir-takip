@@ -7,7 +7,8 @@
 - **Veri:** PostgreSQL. Prisma ORM; parasal alanlarda `Decimal` ve PostgreSQL `NUMERIC`.
 - **Kimlik:** Kullanıcı adı/parola ile özel credentials akışı ve veritabanı sessionları. Argon2id hash, rastgele opaque token, DB'de token hash. Admin TOTP secret'ı şifreli saklanır.
 - **Dosyalar:** Vercel uyumlu private object storage (üretimde S3 uyumlu sağlayıcı); DB yalnız nesne anahtarı ve metadata tutar. Yetkilendirme sonrası kısa süreli signed URL.
-- **Dağıtım:** Vercel Preview ve Production; PostgreSQL managed servis. Ortam değişkenleri Vercel secret ayarlarından. Migration'lar release öncesi çalıştırılır.
+- **Dağıtım:** Vercel Preview ve Production; PostgreSQL managed servis. Preview migration'ları Preview build sırasında uygulanır; Production migration'ları ayrı release adımıdır. Ortam değişkenleri Vercel secret ayarlarından.
+- **Kur beslemesi:** Vercel Cron iş günü 14:00 UTC'de TCMB `today.xml` verisini çeker. Yetkili admin aynı servisi Preview'da düğmeyle tetikleyebilir; Cron çağrısı `CRON_SECRET` ile korunur.
 - **Kaynak kod:** GitHub.
 
 ## İstek akışı ve güven sınırı
@@ -34,6 +35,7 @@
 
 - Tutarlar `NUMERIC(18,2)`; kurlar `NUMERIC(18,8)`.
 - USD dönüşümü kayıt anındaki kampanya kuru ile hesaplanır ve saklanır. USD kuru 1'dir.
+- TCMB döviz satış kurları günlük referanstır; TRY ve EUR dönüşümleri Decimal ile USD'ye çevrilir. Bülten tarihi/kaynak kur satırında tutulur; hafta sonu ve tatilde son bülten değeri sürer.
 - Yardım birim fiyatı, tahsis satırında `unit_price_snapshot_try` olarak saklanır.
 - Bir bağışın tahsis toplamı aynı para biriminde bağış tutarını geçemez. Bu çapraz satır kuralı transaction servisinde doğrulanır.
 - Para birimi ve durumlar enum; kullanıcı adı normalize edilerek benzersiz tutulur.
@@ -50,6 +52,6 @@
 ## Önemli operasyon kararları
 
 - İlk admin için 2FA etkinleştirilmeden yönetim ekranları açılmaz.
-- Kampanya para kurları kampanya ve para birimi bazındadır; bağış girdisi sırasında seçilen kur snapshot edilir.
+- Kampanya para kurları kampanya ve para birimi bazındadır; TCMB günlük senkronlanır, admin Preview'da elle tetikleyebilir ve bağış anında kullanılan kur snapshot edilir.
 - Excel çıktısı kapsamı server tarafında uygulanır ve audit log'a yazılır.
 - Preview/production veritabanları ayrıdır; production deployment için yıkıcı migration kullanılmaz.

@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
-const schema = z.object({ password: z.string().min(12).max(200), confirm: z.string().min(12).max(200) }).refine((value) => value.password === value.confirm);
+const schema = z.object({ password: z.string().min(8).max(200), confirm: z.string().min(8).max(200) }).refine((value) => value.password === value.confirm);
 
 export async function POST(request: Request) {
   const session = await getSession();
