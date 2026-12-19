@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/money";
 export default async function DashboardPage() {
   const session = await requireUser();
   const user = session.user;
+  if (user.role === "USER_ADMIN") redirect("/yonetim/kullanicilar");
   const campaign = await db.campaign.findFirst({ where: { status: "ACTIVE", ...(user.role === "COLLECTOR" ? { participants: { some: { userId: user.id } } } : {}) }, orderBy: { startDate: "desc" } });
   if (!campaign) return <main className="min-h-screen p-6 md:p-12"><header className="mx-auto flex max-w-6xl items-center justify-between"><Brand/><div className="flex items-center gap-3">{user.role === "SUPER_ADMIN" && <><Link href="/yonetim" className="rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-medium">Ayarlar</Link><Link href="/yonetim/finans" className="rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-medium">Bağış izleme özeti</Link></>}<Logout/></div></header><section className="mx-auto mt-12 max-w-6xl rounded-3xl border border-[var(--line)] bg-white p-8"><h1 className="text-2xl font-semibold">Henüz aktif kampanya yok</h1><p className="mt-2 text-[var(--muted)]">Kampanya aktif edildiğinde bağış takibi burada görünecek.</p>{user.role === "SUPER_ADMIN" && <Link href="/yonetim" className="mt-6 inline-flex rounded-xl bg-[var(--brand)] px-4 py-3 text-sm font-semibold text-white">Kampanya kurulumuna git</Link>}</section></main>;
 

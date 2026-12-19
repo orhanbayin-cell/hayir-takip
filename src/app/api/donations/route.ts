@@ -19,6 +19,7 @@ const donationSchema = z.object({
 export async function GET() {
   const user = await apiUser();
   if (!user) return NextResponse.json({ error: "Oturum gerekli." }, { status: 401 });
+  if (user.role === "USER_ADMIN") return NextResponse.json({ error: "Bu sayfaya erişim yetkiniz yok." }, { status: 403 });
   const donations = await db.donation.findMany({
     where: donationReadScope(user),
     orderBy: { createdAt: "desc" }, take: 100,
@@ -30,6 +31,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await apiUser();
   if (!user) return NextResponse.json({ error: "Oturum gerekli." }, { status: 401 });
+  if (user.role === "USER_ADMIN") return NextResponse.json({ error: "Bu sayfaya erişim yetkiniz yok." }, { status: 403 });
   const body = await request.json().catch(() => null);
   const parsed = donationSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Bağış bilgilerini kontrol edin.", details: parsed.error.flatten() }, { status: 400 });

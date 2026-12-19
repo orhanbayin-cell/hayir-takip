@@ -40,5 +40,5 @@ export async function POST(request: Request) {
 
   await clearFailedAttempts(attemptKey);
   await createSession(user.id);
-  return NextResponse.redirect(new URL(user.mustChangePassword ? "/sifre-degistir" : user.role === "SUPER_ADMIN" && !user.totpEnabledAt ? "/iki-asamali-dogrulama" : "/panel", request.url), 303);
+  return NextResponse.redirect(new URL(user.mustChangePassword ? "/sifre-degistir" : user.role === "SUPER_ADMIN" && !user.totpEnabledAt ? "/iki-asamali-dogrulama" : user.role === "USER_ADMIN" ? "/yonetim/kullanicilar" : "/panel", request.url), 303);
 }
