@@ -16,10 +16,11 @@ Yardım organizasyonlarının kampanya ve bağış takibi için Türkçe web uyg
 1. Vercel projesini/Git bağlantısını kurun ve Preview/Development/Production değişkenlerini tanımlayın. Secret değerleri kaynak koduna eklemeyin.
 2. `.env.example` dosyasındaki anahtar adlarını sağlayıcıdaki değerlerle eşleyin. Local `.env.local` dosyası git'e eklenmez.
 3. Bağımlılıkları kurup Prisma istemcisini oluşturun; ilk migration'ı development veritabanına uygulayın.
-4. Preview için `ADMIN_BOOTSTRAP_TOKEN` olarak en az 32 karakterlik rastgele bir secret tanımlayın ve `/ilk-kurulum` sayfasında Yusuf Tunalı hesabını oluşturun. Hesap açıldıktan sonra tokenı Vercel'den kaldırın. Alternatif olarak `npm run admin:bootstrap` komutu etkileşimli terminalde kullanılabilir.
-5. Admin girişinde TOTP kurulumunu tamamlayın, kampanyayı aktif edin ve Preview yönetim ekranında “TCMB’den şimdi al” ile kurları doğrulayın. Production günlük senkronu için `CRON_SECRET` gereklidir.
+4. Preview ve Production için ayrı `ADMIN_BOOTSTRAP_TOKEN` değerleri kullanın. Web'deki ilk kurulum ekranında baş yöneticiyi oluşturduktan sonra ilgili ortamın tokenını Vercel'den kaldırın. Production'da kullanıcı Yusuf Tunalı ve kullanıcı adı `yusuf.tunali` olarak sabittir.
+5. `TOTP_ENCRYPTION_KEY` her ortam için ayrı, base64 kodlu 32 byte secret olmalıdır. Admin hesabı için TOTP kurulumunu tamamlayın.
+6. Production TCMB günlük senkronu için Vercel'de yalnız Production ortamına `CRON_SECRET` ekleyin. Preview yönetim ekranında “TCMB’den şimdi al” ile kurları elle yenileyebilirsiniz.
 
-Preview migration'ları Preview build sırasında uygulanır. Production migration'ları release öncesinde `npm run db:deploy` ile ayrı uygulanır. Preview ve Production ayrı veritabanı/bucket kullanmalıdır.
+Preview ve Production migration'ları ilgili Vercel build sırasında yalnız kendi ortam değişkenleriyle uygulanır. İki ortam ayrı veritabanı/bucket kullanmalıdır. Ayrıntılı kullanıcı adımları için [KULLANIM_KILAVUZU.md](KULLANIM_KILAVUZU.md) dosyasına bakın.
 
 ## Vercel önizleme akışı
 
