@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
 
-if (process.env.VERCEL_ENV !== "preview") process.exit(0);
+const environment = process.env.VERCEL_ENV;
+if (environment !== "preview" && environment !== "production") process.exit(0);
 if (!process.env.DATABASE_URL) {
-  console.error("Preview migration skipped: DATABASE_URL is not configured.");
+  console.error(`${environment} migration skipped: DATABASE_URL is not configured.`);
   process.exit(1);
 }
 
@@ -12,7 +13,7 @@ const env = {
 };
 const result = spawnSync("npx", ["prisma", "migrate", "deploy"], { env, stdio: "inherit" });
 if (result.error) {
-  console.error("Preview migration command could not start.");
+  console.error(`${environment} migration command could not start.`);
   process.exit(1);
 }
 process.exit(result.status ?? 1);
