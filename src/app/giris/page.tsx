@@ -12,6 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </Link>
         <h1 className="mt-9 text-2xl font-semibold tracking-tight">Hoş geldiniz</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">Devam etmek için kullanıcı adınızla giriş yapın.</p>
+        <Link href="/yardim" className="mt-4 inline-flex w-full items-center justify-between rounded-xl bg-[var(--brand-soft)] px-4 py-3 text-sm font-semibold text-[var(--brand)]"><span>İlk kez mi kullanıyorsunuz? Kullanım rehberini açın</span><span aria-hidden="true">→</span></Link>
         {params.hata && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">Giriş bilgileri doğrulanamadı. Hesap aktif değilse yöneticinizle görüşün.</p>}
         <form className="mt-7 space-y-4" action="/api/auth/login" method="post">
           <label className="block text-sm font-medium">Kullanıcı adı<input required name="username" autoComplete="username" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]"/></label>
@@ -19,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <label className="block text-sm font-medium">Doğrulama kodu <span className="font-normal text-[var(--muted)]">(baş yönetici)</span><input name="totp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]"/></label>
           <button className="w-full rounded-xl bg-[var(--brand)] px-4 py-3 font-semibold text-white hover:opacity-90">Giriş yap</button>
         </form>
-        <p className="mt-5 text-center text-xs text-[var(--muted)]">Hesap oluşturmak veya şifre yenilemek için baş yöneticinizle iletişime geçin.</p>
+        <p className="mt-5 text-center text-xs leading-5 text-[var(--muted)]">Hesabınız yoksa veya şifrenizi unuttuysanız baş yöneticinizle görüşün. Ekip üyeleri doğrulama kodu alanını boş bırakabilir.</p>
       </section>
     </main>
   );
