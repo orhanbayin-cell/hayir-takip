@@ -1,75 +1,74 @@
-# Hayır Takip – İlk kez kullananlar için rehber
+# Hayır Takip – Kullanım Rehberi
 
-Hayır Takip, ekipte kimin hangi bağışı kaydettiğini ve ödemelerin hangi aşamada olduğunu izlemek içindir. Bağış ödemesi bu uygulamada yapılmaz; yalnızca başka kanallardan alınan bağışlar kaydedilir.
+Bu rehber, ilk kez kullanan ekip üyeleri ve yöneticiler için hazırlanmıştır. Uygulama ödeme almaz; harici kanallardan yapılan bağışların kaydını ve takibini sağlar.
 
-Bu rehberde teknik bilgi gerekmez. Adımları sırayla izleyin.
+## Görsel rehber
 
-## Başlamadan önce
+Tarayıcıdan [Görsel kullanım rehberini](/yardim) açın. Sayfanın üstündeki **Rehberi PDF olarak kaydet** düğmesiyle rehberi yazdırabilir veya PDF olarak kaydedebilirsiniz. Ekran çizimleri örnektir; gerçek kullanıcı ya da bağışçı verisi içermez.
 
-- Hesabınızı baş yönetici açar. Kendi kendinize üyelik oluşturamazsınız.
-- Baş yöneticinizden **kullanıcı adınızı** ve ilk girişte kullanacağınız **geçici şifreyi** alın. Kullanıcı adı e-posta adresiniz değildir.
-- Şifrenizi kimseyle paylaşmayın. İşiniz bitince **Çıkış** düğmesine basın.
+## Roller ve erişim
 
-## 1. Giriş yapın
+- **Ekip üyesi:** Kendi bağış kayıtlarını, bağışçılarını ve hedef özetini görür; yeni bağış kaydeder. Başka ekip üyelerinin verilerine erişemez.
+- **Ekip yöneticisi:** Ekip hesapları açar, bilgilerini günceller, aktif/pasif yapar, geçici şifre verir ve kampanyaya atar. Bağışçı veya finansal raporları göremez.
+- **Baş yönetici:** Kampanyayı, katılımcıları, hedefleri, kur ve yardım kalemi fiyatlarını yönetir; bağışları doğrular ve organizasyon raporlarını görür. Girişte Authenticator’dan alınan altı haneli kod gerekir.
 
-1. Giriş ekranındaki **Kullanıcı adı** ve **Şifre** alanlarını doldurun.
-2. **Doğrulama kodu (baş yönetici)** alanını ekip üyesiyseniz boş bırakın.
-3. **Giriş yap** düğmesine basın.
-4. İlk girişte yeni bir şifre belirlemeniz istenir. En az 8 karakter kullanın.
+## Ekip üyesi olarak giriş
 
-Baş yönetici hesabı kullanıyorsanız doğrulama kodu, baş yöneticinin Authenticator uygulamasında görünen altı haneli koddur. Ekip üyelerinin Authenticator kurması gerekmez.
+1. Baş yöneticinizden kullanıcı adınızı ve geçici şifrenizi alın. Kullanıcı adı e-posta adresi olmak zorunda değildir.
+2. `/giris` sayfasında bilgileri girin. Ekip üyesi veya ekip yöneticisiyseniz doğrulama kodunu boş bırakın.
+3. **Giriş yap** düğmesine basın. İlk girişte kendinize yeni bir şifre belirleyin; şifrenizi paylaşmayın.
+4. İşiniz bittiğinde **Çıkış** düğmesine basın. Ortak bilgisayarda hesabı açık bırakmayın.
 
-## 2. Panelinizi anlayın
+## Paneldeki rakamlar
 
-Paneliniz, kampanya ve kendi kayıtlarınızın kısa özetidir:
-
-- **Hedef:** Sizden toplanması beklenen tutar.
+- **Hedef:** Kampanyada size atanan kişisel hedef.
 - **Taahhüt:** Bağış sözü verilmiş, henüz ödeme bildirimi yapılmamış tutar.
-- **Ödeme bildirildi:** Bağışçı ödediğini bildirmiş; yönetici kontrolü bekleniyor.
-- **Doğrulandı:** Yönetici ödemenin geldiğini kontrol edip onaylamış tutar.
-- **Hedef gerçekleşmesi:** Yalnızca doğrulanmış ödemelerle hesaplanır.
+- **Ödeme bildirildi:** Bağışçı ödemeyi yaptığını bildirmiş; yönetici kontrolü beklenir.
+- **Doğrulandı:** Yönetici ödeme geldiğini kontrol edip onaylamıştır.
+- **Hedef gerçekleşmesi:** Yalnızca doğrulanmış ödemeler üzerinden hesaplanır. İptal edilen kayıtlar toplamlara dahil edilmez.
 
-Ekip üyeleri yalnızca kendi bağış kayıtlarını ve kendi hedeflerini görür. Başka ekip üyelerinin bağışçı bilgileri size gösterilmez.
+## Bağış ekleme
 
-## 3. Yeni bağış kaydedin
+1. Panelde **+ Bağış ekle** düğmesine basın.
+2. Bağışçının adını ve ödemenin yapıldığı tarihi girin.
+3. Tutarı ve orijinal para birimini (TRY, USD veya EUR) seçin. Tutarı dönüştürmeyin; kur kaydını sistem kullanır.
+4. Ödeme kanalını seçin: **Online ödeme**, **Elden** veya **Dernek banka hesabı**. Online ödeme, Sunrise Help’in harici ödeme sayfasında yapılan ödemeyi anlatır; uygulama kart veya para kabul etmez.
+5. Ödeme henüz yapılmadıysa **Taahhüt edildi**, yapıldığı bildirildiyse **Ödeme bildirildi** durumunu seçin. Ekip üyeleri ödeme doğrulayamaz.
+6. Bağış belirli bir yardım amacı için verildiyse yardım kalemlerini ve dağılımını ekleyin. Amaç belli değilse bu bölümü boş bırakın; bağış genel bağış olarak kalır.
+7. Varsa işlem numarasını/referansını ve açıklamayı ekleyin. **Bağışı kaydet** düğmesine basın ve kaydın son bağışlarda göründüğünü kontrol edin.
 
-Paneldeki **Bağış ekle** düğmesine basın ve formu doldurun:
+Aynı bağışı ikinci kez girmeyin. Hata fark ederseniz kaydı baş yöneticiye iletin. Dekont dosyası yükleme henüz kullanılamıyor; dekont numarasını referans alanına yazın.
 
-1. **Bağışçı adı soyadı:** Bağış yapan kişinin adını girin.
-2. **Bağış tarihi:** Ödemenin yapıldığı tarihi seçin.
-3. **Tutar ve para birimi:** Size bildirilen tutarı aynen girin. Uygulama TRY, USD ve EUR kabul eder.
-4. **Ödeme kanalı:** Paranın geldiği yeri seçin: Online ödeme, Elden veya Dernek banka hesabı.
-5. **Bağış durumu:**
-   - Henüz ödeme yapılmadıysa **Taahhüt edildi** seçin.
-   - Ödeme yapıldığı bildirildiyse **Ödeme bildirildi** seçin.
-   - **Ödeme doğrulandı** durumunu yalnızca yönetici kontrol edip onaylayabilir.
-6. **Yardım kalemlerine dağılım:** Bağışçı belirli bir yardım amacı söylediyse kalem ekleyin. Emin değilseniz bu bölümü boş bırakın; bağış genel bağış olarak kaydedilir.
-7. Varsa **Dekont / işlem referansı** ve **Açıklama** alanlarını doldurup **Bağışı kaydet** düğmesine basın.
+## Ekip yöneticisi olarak kullanıcı yönetimi
 
-Kaydettikten sonra panelinizde görünür. Aynı bağışı ikinci kez girmemek için önce son bağışlar listenizi kontrol edin. Uygulama dekont dosyası yüklemeyi henüz desteklemiyor; varsa dekont numarasını referans alanına yazın.
+1. **Ayarlar → Kullanıcılar** sayfasını açın.
+2. Yeni kullanıcı için ad-soyad ve benzersiz kullanıcı adı girin; telefon isteğe bağlıdır. Sistem geçici şifre gösterir.
+3. Geçici şifreyi kullanıcıya güvenli ve özel bir yoldan iletin. Hesap ilk girişte yeni şifre belirler.
+4. Mevcut kullanıcıyı **Düzenle** ile güncelleyin. Ekipten ayrılan kişinin hesabını pasif yapın; bu, eski bağış kayıtlarını silmez.
+5. Şifre unutulduğunda geçici şifre oluşturun ve kullanıcıya özel yoldan iletin.
 
-## Sık karşılaşılan durumlar
+Ekip yöneticisi rolü bağışçı bilgilerine ve finansal özetlere erişim vermez. Kampanya, kur ve kalem fiyatı gibi genel ayarları baş yönetici yönetir.
 
-**Giriş yapamıyorum.** Kullanıcı adınızı ve şifrenizi tekrar kontrol edin. Hesabınız pasifse veya şifrenizi unuttuysanız baş yöneticiden yardım isteyin.
+## Baş yönetici: kampanya ve bağış takibi
 
-**Kampanya görünmüyor veya bağış ekleyemiyorum.** Size aktif kampanya atanmamış olabilir. Baş yöneticinize haber verin.
+- **Kampanya:** Taslak kampanyayı kontrol edip aktif edin; katılımcıları ve kişi hedeflerini belirleyin. Genel hedef, katılımcı hedeflerinin toplamıdır.
+- **Döviz kurları:** TCMB’den güncel kur alabilir veya elle kaydedebilirsiniz. Kur değişikliği daha önce kaydedilmiş bağışların USD karşılığını değiştirmez.
+- **Yardım kalemleri:** Kalem ve TRY birim fiyatı tanımlayın. Yeni fiyat yalnızca yeni kayıtlarda kullanılır; geçmiş bağış fiyatı değişmez.
+- **Doğrulama:** Bekleyen ödemeyi referans/ödeme kaydı üzerinden kontrol edin. Para ulaştıysa doğrulayın; mükerrer veya geçersiz kayıtları fiziksel olarak silmek yerine iptal edin.
+- **Bağış izleme özeti:** Kampanya toplamı, ödeme durumu, kullanıcı bazında özet, kanal/kalem/para birimi dağılımları ve CSV raporu burada bulunur.
 
-**Yanlış kayıt yaptım.** Yeni bir kayıt açıp hatayı örtmeye çalışmayın. Bağış kaydını baş yöneticinizle kontrol edin; silme veya iptal işlemini o yönetir.
+## Hazır Excel listeleri
 
-**Uygulama benden ödeme yapmamı istiyor mu?** Hayır. Uygulama ödeme almaz; harici kanallarda yapılan bağışların kaydını tutar.
+Toplu Excel yükleme henüz uygulamada etkin değil. Şimdilik bağışları uygulamaya tek tek girin. Hazırlanan listenizde işlem satırları için **İsim, Ödeme Yeri, Amaç, Tutar** sütunları yeterlidir; sıra numarası isteğe bağlıdır. Sağdaki pivot/toplam alanları içeri aktarım satırı değildir.
 
-## Baş yönetici için kısa başlangıç
+## Sık karşılaşılan sorunlar
 
-Baş yöneticiyseniz önce **Ayarlar** sayfasında kampanyayı aktif edin, ekip üyelerini oluşturup kampanyaya atayın, hedeflerini ve yardım kalemi fiyatlarını kontrol edin. Ekip ödeme bildirdiğinde **Doğrulama** ekranından kaydı inceleyip onaylayın. Genel dağılımlar ve CSV raporu **Bağış izleme özeti** ekranındadır.
+**Giriş yapamıyorum:** Kullanıcı adını aynen yazın. Hesap pasifse veya şifreyi unuttuysanız yöneticinizden geçici şifre isteyin.
 
-## Ekip yöneticisi
+**Kampanya/bağış ekleme görünmüyor:** Aktif kampanyaya atanıp atanmadığınızı ekip yöneticinize sorun.
 
-Ekip yöneticisi, baş yöneticinin verdiği sınırlı bir hesaptır. **Ekip yönetimi** ekranından yalnızca yardım toplayan kullanıcıların hesabını açabilir, bilgilerini güncelleyebilir, hesabı durdurabilir ve geçici şifre oluşturabilir. Bu hesap bağışçı adlarını, bağış tutarlarını, hedefleri, kampanya ayarlarını, doğrulama kuyruğunu veya raporları göremez. Yeni ekip hesapları aktif kampanyaya varsayılan hedefle eklenir. Bu rolü ve ilk ekip yöneticisi hesabını baş yönetici atar.
+**Rakamlar beklediğimden farklı:** Bildirilen ödeme doğrulanana kadar hedef çubuğunu ilerletmez. İptal edilen bağışlar sayılmaz.
 
-## Excel listesi
+**Yanlış kayıt yaptım:** Aynı bağışı yeniden eklemeyin; baş yöneticiye bildirin.
 
-Excel’den toplu yükleme henüz uygulamada açık değil. İçe aktarım için hazırlanan listenin işlem satırlarında **İsim, Ödeme Yeri, Amaç, Tutar** sütunları yeterlidir; sıra numarası isteğe bağlıdır. Listenin sağındaki özet ve toplam alanları yüklemeye dahil edilmemelidir. Yükleme ekranı eklendiğinde önce satırları kontrol edip ödeme yerlerini eşleştirmeniz istenecektir.
-
-## Yardım alın
-
-Hesap, şifre, kampanya ataması veya yanlış kayıt konusunda baş yöneticinizle iletişime geçin. Bağışçı bilgilerini yalnızca işi gereği erişmesi gereken kişilerle paylaşın.
+**Authenticator kodu soruluyor:** Altı haneli kod yalnızca baş yönetici hesabında kullanılır. Ekip üyesiyseniz kod alanı boş kalmalıdır.
