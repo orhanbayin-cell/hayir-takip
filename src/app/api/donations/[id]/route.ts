@@ -38,7 +38,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!isAdmin && donation.recordedById !== user.id) return NextResponse.json({ error: "Yalnızca kendi kaydınızı düzenleyebilirsiniz." }, { status: 403 });
   if (donation.status === "CANCELLED") return NextResponse.json({ error: "İptal edilmiş kayıt değiştirilemez." }, { status: 409 });
   if (donation.status === "PAYMENT_VERIFIED" && !isAdmin) return NextResponse.json({ error: "Doğrulanmış kaydı yalnızca baş yönetici düzeltebilir." }, { status: 403 });
-  if (donation.status === "PAYMENT_VERIFIED" && parsed.data.status !== "PAYMENT_VERIFIED") return NextResponse.json({ error: "Doğrulanmış kaydın durumunu değiştirmek için baş yöneticiyle görüşün." }, { status: 409);
+  if (donation.status === "PAYMENT_VERIFIED" && parsed.data.status !== "PAYMENT_VERIFIED") return NextResponse.json({ error: "Doğrulanmış kaydın durumunu değiştirmek için baş yöneticiyle görüşün." }, { status: 409 });
   if (parsed.data.status === "PAYMENT_VERIFIED" && donation.status !== "PAYMENT_VERIFIED") return NextResponse.json({ error: "Ödeme doğrulaması bu formdan yapılamaz." }, { status: 400 });
 
   const campaign = await db.campaign.findUnique({ where: { id: donation.campaignId }, select: { id: true } });
