@@ -13,6 +13,7 @@ const donationSchema = z.object({
   amount: z.string().regex(/^[0-9]{1,16}([.][0-9]{1,2})?$/), currency: z.nativeEnum(Currency),
   channel: z.nativeEnum(DonationChannel), status: z.enum(["PLEDGED", "PAYMENT_REPORTED"]),
   reference: z.string().trim().max(160).optional(), description: z.string().trim().max(3000).optional(),
+  followUpDate: z.string().date().optional(), followUpNote: z.string().trim().max(500).optional(),
   allocations: z.array(allocationSchema).max(20).default([])
 });
 
@@ -56,7 +57,9 @@ export async function POST(request: Request) {
       campaignId: campaign.id, recordedById: user.id, donorName: input.donorName,
       donationDate: donationDateStart, amount, currency: input.currency,
       exchangeRateSnapshot: rate, amountUsd, channel: input.channel, status: input.status,
-      reference: input.reference || null, description: input.description || null
+      reference: input.reference || null, description: input.description || null,
+      followUpAt: input.status === "PLEDGED" && input.followUpDate ? new Date(`${input.followUpDate}T00:00:00.000Z`) : null,
+      followUpNote: input.status === "PLEDGED" ? input.followUpNote || null : null
     } });
     for (const allocation of input.allocations) {
       const currentItem = allocation.itemId ? await tx.campaignAssistanceItem.findFirst({ where: { campaignId: campaign.id, itemId: allocation.itemId, validFrom: { lt: donationDateEnd }, OR: [{ validTo: null }, { validTo: { gt: donationDateStart } }] }, include: { item: true }, orderBy: { validFrom: "desc" } }) : null;
