@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { createSession } from "@/lib/auth/session";
 import { decryptTotpSecret, sha256 } from "@/lib/auth/crypto";
 import { verifyTotp } from "@/lib/auth/totp";
+import { requiresTotp } from "@/lib/auth/totp-policy";
 import { clearFailedAttempts, isRateLimited, recordFailedAttempt } from "@/lib/auth/rate-limit";
 
 export const runtime = "nodejs";
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
   if (valid && user) {
     try { valid = await verify(user.passwordHash, parsed.data.password); } catch { valid = false; }
   }
-  if (valid && user?.role === "SUPER_ADMIN" && user.totpEnabledAt) {
+  if (valid && user && requiresTotp(user) && user.totpEnabledAt) {
     valid = Boolean(user.totpSecretEncrypted && parsed.data.totp && verifyTotp(decryptTotpSecret(user.totpSecretEncrypted), parsed.data.totp));
   }
   if (!valid || !user) {
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
 
   await clearFailedAttempts(attemptKey);
   await createSession(user.id);
-  const requiresTotpSetup = user.role === "SUPER_ADMIN" && !user.totpEnabledAt && user.username !== "yusuf.tunali";
+  const requiresTotpSetup = requiresTotp(user) && !user.totpEnabledAt;
   const destination = user.mustChangePassword
     ? "/sifre-degistir"
     : requiresTotpSetup
