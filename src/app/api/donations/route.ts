@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   const allocationTotal = input.allocations.reduce((sum, item) => sum.plus(item.amount), new Prisma.Decimal(0));
   if (allocationTotal.gt(amount)) return NextResponse.json({ error: "Yardım kalemlerine dağıtılan tutar bağış tutarını geçemez." }, { status: 400 });
 
-  const duplicates = await db.donation.findMany({ where: { campaignId: campaign.id, currency: input.currency, amount, donorName: { equals: input.donorName, mode: "insensitive" }, status: { not: "CANCELLED" }, ...(input.reference ? { reference: input.reference } : {}) }, select: { id: true, donorName: true, amount: true, currency: true, createdAt: true }, take: 3 });
+  const duplicates = await db.donation.findMany({ where: { ...donationReadScope(user), campaignId: campaign.id, currency: input.currency, amount, donorName: { equals: input.donorName, mode: "insensitive" }, status: { not: "CANCELLED" }, ...(input.reference ? { reference: input.reference } : {}) }, select: { id: true, donorName: true, amount: true, currency: true, createdAt: true }, take: 3 });
   const donation = await db.$transaction(async (tx) => {
     const row = await tx.donation.create({ data: {
       campaignId: campaign.id, recordedById: user.id, donorName: input.donorName,
