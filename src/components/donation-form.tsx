@@ -8,6 +8,7 @@ type Allocation = { itemId: string; amount: string; quantity: string };
 
 export function DonationForm({ campaigns }: { campaigns: Campaign[] }) {
   const [campaignId, setCampaignId] = useState(campaigns[0]?.id ?? "");
+  const [status, setStatus] = useState("PLEDGED");
   const [allocations, setAllocations] = useState<Allocation[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -22,6 +23,7 @@ export function DonationForm({ campaigns }: { campaigns: Campaign[] }) {
       campaignId, donorName: form.get("donorName"), donationDate: form.get("donationDate"), amount: form.get("amount"),
       currency: form.get("currency"), channel: form.get("channel"), status: form.get("status"),
       reference: form.get("reference"), description: form.get("description"),
+      followUpDate: form.get("followUpDate") || undefined, followUpNote: form.get("followUpNote") || undefined,
       allocations: allocations.filter((item) => item.amount).map(({ itemId, amount, quantity }) => ({ itemId: itemId || undefined, amount, quantity: quantity || undefined }))
     };
     const response = await fetch("/api/donations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -32,13 +34,15 @@ export function DonationForm({ campaigns }: { campaigns: Campaign[] }) {
     setBusy(false);
     formElement.reset();
     setAllocations([]);
+    setStatus("PLEDGED");
   }
 
   return <form onSubmit={submit} className="mt-7 space-y-5 rounded-3xl border border-[var(--line)] bg-white p-5 md:p-8">
     <Field label="Kampanya"><select value={campaignId} onChange={(event) => { setCampaignId(event.target.value); setAllocations([]); }} className={control}>{campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
     <div className="grid gap-4 sm:grid-cols-2"><Field label="Bağışçı adı soyadı"><input name="donorName" required maxLength={160} className={control}/></Field><Field label="Bağış tarihi"><input name="donationDate" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} className={control}/></Field></div>
     <div className="grid gap-4 sm:grid-cols-2"><Field label="Tutar"><input name="amount" type="number" min="0.01" step="0.01" required className={control}/></Field><Field label="Para birimi"><select name="currency" className={control}><option value="TRY">TRY</option><option value="USD">USD</option><option value="EUR">EUR</option></select></Field></div>
-    <div className="grid gap-4 sm:grid-cols-2"><Field label="Ödeme kanalı"><select name="channel" className={control}><option value="ONLINE">Online ödeme</option><option value="CASH">Elden</option><option value="ASSOCIATION_BANK">Dernek banka hesabı</option></select></Field><Field label="Bağış durumu"><select name="status" className={control}><option value="PLEDGED">Taahhüt edildi</option><option value="PAYMENT_REPORTED">Ödeme bildirildi</option></select></Field></div>
+    <div className="grid gap-4 sm:grid-cols-2"><Field label="Ödeme kanalı"><select name="channel" className={control}><option value="ONLINE">Online ödeme</option><option value="CASH">Elden</option><option value="ASSOCIATION_BANK">Dernek banka hesabı</option></select></Field><Field label="Bağış durumu"><select name="status" value={status} onChange={(event) => setStatus(event.target.value)} className={control}><option value="PLEDGED">Taahhüt edildi</option><option value="PAYMENT_REPORTED">Ödeme bildirildi</option></select></Field></div>
+    {status === "PLEDGED" && <div className="rounded-2xl border border-[var(--line)] bg-[var(--background)] p-4"><h2 className="font-semibold">Kendime hatırlatma (isteğe bağlı)</h2><p className="mt-1 text-xs text-[var(--muted)]">Ödeme takibi için bir gün ve kısa not ekleyin. Taahhütler sayfasında görünür.</p><div className="mt-3 grid gap-3 sm:grid-cols-2"><Field label="Hatırlatma tarihi"><input name="followUpDate" type="date" className={control}/></Field><Field label="Hatırlatma notu"><input name="followUpNote" maxLength={500} placeholder="Örn. Pazartesi ara" className={control}/></Field></div></div>}
     <Field label="Dekont / işlem referansı"><input name="reference" maxLength={160} className={control}/></Field>
     <Field label="Açıklama"><textarea name="description" rows={3} maxLength={3000} className={control}/></Field>
     <div className="rounded-2xl bg-[var(--background)] p-4"><div className="flex items-center justify-between"><div><p className="font-semibold">Yardım kalemlerine dağılım</p><p className="mt-1 text-xs text-[var(--muted)]">İsteğe bağlı; tutarlar bağışın para birimindedir.</p></div><button type="button" className="rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm" onClick={() => setAllocations([...allocations, { itemId: "", amount: "", quantity: "" }])}>Kalem ekle</button></div>
