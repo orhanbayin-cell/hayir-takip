@@ -11,10 +11,10 @@ export const maxDuration = 30;
 
 const schema = z.object({
   token: z.string().min(32).max(256),
-  orhanPassword: z.string().regex(/^\\d{8}$/),
-  orhanPasswordConfirmation: z.string().regex(/^\\d{8}$/),
-  yusufPassword: z.string().regex(/^\\d{8}$/),
-  yusufPasswordConfirmation: z.string().regex(/^\\d{8}$/)
+  orhanPassword: z.string().regex(/^[0-9]{8}$/),
+  orhanPasswordConfirmation: z.string().regex(/^[0-9]{8}$/),
+  yusufPassword: z.string().regex(/^[0-9]{8}$/),
+  yusufPasswordConfirmation: z.string().regex(/^[0-9]{8}$/)
 }).refine((value) => value.orhanPassword === value.orhanPasswordConfirmation, {
   path: ["orhanPasswordConfirmation"],
   message: "Orhan hesabının geçici şifreleri eşleşmelidir."
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const attemptKey = sha256(`account-recovery\\u0000${ip}`);
+  const attemptKey = sha256(`account-recovery:${ip}`);
   try {
     if (await isRateLimited(attemptKey)) {
       return NextResponse.json({ error: "Çok fazla deneme yapıldı. 15 dakika sonra tekrar deneyin." }, { status: 429 });
