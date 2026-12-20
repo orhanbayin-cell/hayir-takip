@@ -6,7 +6,6 @@ const currencies = ["TRY", "USD", "EUR"] as const;
 
 export async function syncCampaignRates(campaignId: string, snapshot: TcmbSnapshot, actorId: string | null = null) {
   const sourceDate = new Date(`${snapshot.sourceDate}T00:00:00.000Z`);
-  const now = new Date();
   const changes: Array<{ currency: string; usdPerUnit: string }> = [];
 
   for (const currency of currencies) {
@@ -15,12 +14,17 @@ export async function syncCampaignRates(campaignId: string, snapshot: TcmbSnapsh
       where: { campaignId, currency, validTo: null },
       orderBy: { validFrom: "desc" }
     });
-    if (current?.source === "TCMB" && current.sourceDate?.getTime() === sourceDate.getTime() && current.usdPerUnit.eq(usdPerUnit)) continue;
+    if (current?.source === "TCMB" && current.sourceDate?.getTime() === sourceDate.getTime() && current.usdPerUnit.eq(usdPerUnit)) {
+      if (current.validFrom.getTime() !== sourceDate.getTime()) {
+        await db.campaignExchangeRate.update({ where: { id: current.id }, data: { validFrom: sourceDate } });
+      }
+      continue;
+    }
 
     await db.$transaction(async (tx) => {
-      await tx.campaignExchangeRate.updateMany({ where: { campaignId, currency, validTo: null }, data: { validTo: now } });
+      await tx.campaignExchangeRate.updateMany({ where: { campaignId, currency, validTo: null }, data: { validTo: sourceDate } });
       const created = await tx.campaignExchangeRate.create({
-        data: { campaignId, currency, usdPerUnit, source: "TCMB", sourceDate, validFrom: now, createdById: actorId }
+        data: { campaignId, currency, usdPerUnit, source: "TCMB", sourceDate, validFrom: sourceDate, createdById: actorId }
       });
       await tx.auditLog.create({
         data: {
