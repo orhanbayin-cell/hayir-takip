@@ -1,10 +1,11 @@
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { requiresTotp } from "@/lib/auth/totp-policy";
 
 export async function apiUser() {
   const session = await getSession();
   if (!session || session.user.mustChangePassword) return null;
-  if (session.user.role === "SUPER_ADMIN" && !session.user.totpEnabledAt && session.user.username !== "yusuf.tunali") return null;
+  if (requiresTotp(session.user) && !session.user.totpEnabledAt) return null;
   return session.user;
 }
 
