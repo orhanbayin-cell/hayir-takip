@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canManageUser, canReadDonation, canReadParticipant, donationReadScope } from "../src/lib/auth/permissions";
+import { canCreateBroadcast, canReadConversation } from "../src/lib/auth/conversations";
 
 const collectorA = { id: "collector-a", role: "COLLECTOR" as const };
 const collectorB = { id: "collector-b", role: "COLLECTOR" as const };
@@ -29,6 +30,15 @@ describe("kayıt sahipliği ve erişim kapsamı", () => {
     expect(donationReadScope(teamAdmin)).toEqual({ recordedById: "team-admin" });
     expect(canReadParticipant(teamAdmin, { userId: "team-admin" })).toBe(false);
     expect(canReadParticipant(teamAdmin, { userId: "collector-a" })).toBe(false);
+  });
+
+  it("geri bildirimleri yalnız kullanıcı sahibi ve yöneticiler görebilir; özel konuşma katılımcı kapsamındadır", () => {
+    expect(canReadConversation(teamAdmin, { type: "FEEDBACK", participantIds: ["collector-a"] })).toBe(true);
+    expect(canReadConversation(collectorB, { type: "FEEDBACK", participantIds: ["collector-a"] })).toBe(false);
+    expect(canReadConversation(teamAdmin, { type: "DIRECT", participantIds: ["collector-a", "collector-b"] })).toBe(false);
+    expect(canReadConversation(collectorA, { type: "DIRECT", participantIds: ["collector-a", "collector-b"] })).toBe(true);
+    expect(canCreateBroadcast("USER_ADMIN")).toBe(true);
+    expect(canCreateBroadcast("COLLECTOR")).toBe(false);
   });
 
   it("süper yönetici tüm kayıtları okuyabilir", () => {
