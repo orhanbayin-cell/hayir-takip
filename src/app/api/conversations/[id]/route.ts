@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiUser } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
+import { canReadConversation } from "@/lib/auth/conversations";
 
 export const runtime = "nodejs";
 const replySchema = z.object({ body: z.string().trim().min(1).max(4000) });
@@ -18,8 +19,9 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     }
   });
   const isAdmin = user.role === "SUPER_ADMIN" || user.role === "USER_ADMIN";
-  const member = conversation?.participants.some((participant) => participant.userId === user.id) ?? false;
-  if (!conversation || (!member && !(isAdmin && conversation.type === "FEEDBACK"))) return NextResponse.json({ error: "Kayıt bulunamadı." }, { status: 404 });
+  if (!conversation) return NextResponse.json({ error: "Kayıt bulunamadı." }, { status: 404 });
+  const member = conversation.participants.some((participant) => participant.userId === user.id);
+  if (!canReadConversation(user, { type: conversation.type, participantIds: conversation.participants.map((participant) => participant.userId) })) return NextResponse.json({ error: "Kayıt bulunamadı." }, { status: 404 });
   if (member) await db.conversationParticipant.updateMany({ where: { conversationId: id, userId: user.id }, data: { lastReadAt: new Date() } });
   else if (isAdmin && conversation.type === "FEEDBACK") await db.conversationParticipant.create({ data: { conversationId: id, userId: user.id, lastReadAt: new Date() } });
   return NextResponse.json({
@@ -38,8 +40,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!parsed.success) return NextResponse.json({ error: "Mesaj boş olamaz ve 4.000 karakteri geçemez." }, { status: 400 });
   const conversation = await db.conversation.findUnique({ where: { id }, include: { participants: { select: { userId: true } } } });
   const isAdmin = user.role === "SUPER_ADMIN" || user.role === "USER_ADMIN";
-  const member = conversation?.participants.some((participant) => participant.userId === user.id) ?? false;
-  if (!conversation || (!member && !(isAdmin && conversation.type === "FEEDBACK"))) return NextResponse.json({ error: "Kayıt bulunamadı." }, { status: 404 });
+  if (!conversation) return NextResponse.json({ error: "Kayıt bulunamadı." }, { status: 404 });
+  const member = conversation.participants.some((participant) => participant.userId === user.id);
+  if (!canReadConversation(user, { type: conversation.type, participantIds: conversation.participants.map((participant) => participant.userId) })) return NextResponse.json({ error: "Kayıt bulunamadı." }, { status: 404 });
   if (conversation.type === "BROADCAST") return NextResponse.json({ error: "Toplu duyuruya yanıt verilemez. Bire bir mesaj başlatın." }, { status: 403 });
   const status = conversation.type === "FEEDBACK"
     ? (isAdmin && user.id !== conversation.createdById ? "ANSWERED" : "OPEN")
