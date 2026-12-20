@@ -191,6 +191,8 @@ model Donation {
   amountUsd             Decimal              @map("amount_usd") @db.Decimal(18, 2)
   channel               DonationChannel
   status                DonationStatus        @default(PLEDGED)
+  followUpAt            DateTime?             @map("follow_up_at") @db.Date
+  followUpNote          String?               @map("follow_up_note") @db.VarChar(500)
   reference             String?              @db.VarChar(160)
   description           String?              @db.Text
   receiptObjectKey      String?              @map("receipt_object_key") @db.VarChar(512)
@@ -211,6 +213,7 @@ model Donation {
   allocations           DonationAllocation[]
 
   @@index([campaignId, status, donationDate])
+  @@index([campaignId, status, followUpAt])
   @@index([recordedById, campaignId, createdAt])
   @@index([donorName])
   @@index([reference])
