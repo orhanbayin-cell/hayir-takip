@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ConversationType, Prisma } from "@prisma/client";
+import { ConversationType } from "@prisma/client";
 import { z } from "zod";
 import { apiUser } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
@@ -39,7 +39,7 @@ export async function GET() {
     return {
       id: item.id, type: item.type, status: item.status, subject: item.subject,
       createdAt: item.createdAt, updatedAt: item.updatedAt,
-      participants: item.participants.map((participant) => ({ id: participant.user.id, fullName: participant.user.fullName })),
+      participants: item.type === "BROADCAST" ? [] : item.participants.map((participant) => ({ id: participant.user.id, fullName: participant.user.fullName })),
       latest,
       unread: Boolean(latest && latest.senderId !== user.id && (!viewedAt || latest.createdAt > viewedAt))
     };
