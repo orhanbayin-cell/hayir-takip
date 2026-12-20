@@ -26,7 +26,7 @@ export default async function MyDonationsPage() {
   const sum = (status: string) => active.filter((donation) => donation.status === status).reduce((total, donation) => total.plus(donation.amountUsd), new Prisma.Decimal(0));
   return <main className="min-h-screen px-5 py-8 md:px-12"><div className="mx-auto max-w-6xl">
     <Link href="/panel" className="text-sm font-medium text-[var(--brand)]">← Panele dön</Link>
-    <div className="mt-5"><h1 className="text-3xl font-semibold">Bağışlarım</h1><p className="mt-2 text-sm text-[var(--muted)]">Yalnızca sizin kaydettiğiniz bağışları ve bağışçı bazlı özeti görürsünüz.</p></div>
+    <div className="mt-5 flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-3xl font-semibold">Bağışlarım</h1><p className="mt-2 text-sm text-[var(--muted)]">Yalnızca sizin kaydettiğiniz bağışları ve bağışçı bazlı özeti görürsünüz.</p></div><a href="/api/donations/export" className="inline-flex min-h-11 items-center rounded-xl border border-[var(--line)] bg-white px-4 py-2.5 text-sm font-semibold">Excel için CSV indir</a></div>
     <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {[["Taahhüt", sum("PLEDGED")], ["Ödeme bildirildi", sum("PAYMENT_REPORTED")], ["Doğrulandı", sum("PAYMENT_VERIFIED")], ["Bağışçı", donorRows.length]].map(([label, amount]) => <article key={String(label)} className="rounded-2xl border border-[var(--line)] bg-white p-5"><p className="text-sm text-[var(--muted)]">{String(label)}</p><p className="mt-2 text-xl font-semibold">{String(label) === "Bağışçı" ? String(amount) : formatMoney(amount as Prisma.Decimal, "USD")}</p></article>)}
     </section>
