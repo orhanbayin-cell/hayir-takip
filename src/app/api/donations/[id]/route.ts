@@ -32,7 +32,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Bağış bilgilerini kontrol edin.", details: parsed.error.flatten() }, { status: 400 });
 
-  const donation = await db.donation.findUnique({ where: { id } });
+  const donation = await db.donation.findUnique({ where: { id }, include: { allocations: true } });
   if (!donation) return NextResponse.json({ error: "Bağış kaydı bulunamadı." }, { status: 404 });
   const isAdmin = user.role === "SUPER_ADMIN";
   if (!isAdmin && donation.recordedById !== user.id) return NextResponse.json({ error: "Yalnızca kendi kaydınızı düzenleyebilirsiniz." }, { status: 403 });
@@ -105,8 +105,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         entityId: id,
         reason: "Bağış kaydı düzenlendi",
         changes: {
-          before: { donorName: donation.donorName, amount: donation.amount.toString(), currency: donation.currency, donationDate: donation.donationDate.toISOString().slice(0, 10), channel: donation.channel, status: donation.status, reference: donation.reference, description: donation.description },
-          after: { donorName: newValues.donorName, amount: newValues.amount.toString(), currency: newValues.currency, donationDate: newValues.donationDate.toISOString().slice(0, 10), channel: newValues.channel, status: newValues.status, reference: newValues.reference, description: newValues.description }
+          before: { donorName: donation.donorName, amount: donation.amount.toString(), currency: donation.currency, donationDate: donation.donationDate.toISOString().slice(0, 10), channel: donation.channel, status: donation.status, reference: donation.reference, description: donation.description, followUpAt: donation.followUpAt?.toISOString().slice(0, 10) ?? null, followUpNote: donation.followUpNote, allocations: donation.allocations.map((row) => ({ item: row.itemNameSnapshot, amount: row.allocatedAmount.toString(), quantity: row.quantity?.toString() ?? null })) },
+          after: { donorName: newValues.donorName, amount: newValues.amount.toString(), currency: newValues.currency, donationDate: newValues.donationDate.toISOString().slice(0, 10), channel: newValues.channel, status: newValues.status, reference: newValues.reference, description: newValues.description, followUpAt: newValues.followUpAt?.toISOString().slice(0, 10) ?? null, followUpNote: newValues.followUpNote, allocations: resolvedAllocations.map((row) => ({ item: row.itemNameSnapshot, amount: row.allocatedAmount.toString(), quantity: row.quantity?.toString() ?? null })) }
         }
       }
     });
