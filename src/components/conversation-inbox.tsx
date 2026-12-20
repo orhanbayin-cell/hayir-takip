@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Recipient = { id: string; fullName: string };
@@ -32,7 +33,14 @@ export function ConversationInbox({ mode, recipients, canBroadcast, currentUserI
     const response = await fetch("/api/conversations", { cache: "no-store" });
     if (response.ok) setThreads(await response.json());
   }
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/conversations", { cache: "no-store" })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((data) => { if (active && data) setThreads(data); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,9 +64,9 @@ export function ConversationInbox({ mode, recipients, canBroadcast, currentUserI
         {visible.map((thread) => {
           const otherNames = thread.type === "BROADCAST" ? "Tüm ekip" : thread.participants.filter((participant) => participant.id !== currentUserId).map((participant) => participant.fullName).join(", ");
           const href = mode === "feedback" ? `/geri-bildirim/${thread.id}` : `/mesajlar/${thread.id}`;
-          return <a key={thread.id} href={href} className="block rounded-xl px-2 py-3 hover:bg-[var(--background)]">
+          return <Link key={thread.id} href={href} className="block rounded-xl px-2 py-3 hover:bg-[var(--background)]">
             <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-medium">{thread.subject}</p><p className="mt-0.5 truncate text-xs text-[var(--muted)]">{thread.type === "FEEDBACK" ? "Geri bildirim" : otherNames || "Kişisel mesaj"}{thread.latest ? ` · ${thread.latest.body}` : ""}</p></div><div className="shrink-0 text-right">{thread.unread && <span className="mb-1 block rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--brand)]">Yeni</span>}<span className="text-xs text-[var(--muted)]">{thread.type === "FEEDBACK" ? feedbackStatus(thread.status) : thread.type === "BROADCAST" ? "Toplu" : "Mesaj"}</span></div></div>
-          </a>;
+          </Link>;
         })}
         {visible.length === 0 && <p className="py-8 text-center text-sm text-[var(--muted)]">{mode === "feedback" ? "Henüz geri bildirim yok." : "Henüz mesaj yok."}</p>}
       </div>
