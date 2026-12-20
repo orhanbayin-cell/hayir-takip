@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { newOpaqueToken, sha256 } from "@/lib/auth/crypto";
+import { requiresTotp } from "@/lib/auth/totp-policy";
 
 export const SESSION_COOKIE = "hayir_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12;
@@ -36,7 +37,7 @@ export async function requireUser() {
   const session = await getSession();
   if (!session) redirect("/giris");
   if (session.user.mustChangePassword) redirect("/sifre-degistir");
-  if (session.user.role === "SUPER_ADMIN" && !session.user.totpEnabledAt) redirect("/iki-asamali-dogrulama");
+  if (requiresTotp(session.user) && !session.user.totpEnabledAt) redirect("/iki-asamali-dogrulama");
   return session;
 }
 
