@@ -7,10 +7,10 @@ import { donationReadScope } from "@/lib/auth/permissions";
 
 export const runtime = "nodejs";
 
-const allocationSchema = z.object({ itemId: z.string().uuid().optional(), amount: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/), quantity: z.string().regex(/^\d{1,12}(\.\d{1,3})?$/).optional() });
+const allocationSchema = z.object({ itemId: z.string().uuid().optional(), amount: z.string().regex(/^\\d{1,16}(\\.\\d{1,2})?$/), quantity: z.string().regex(/^\\d{1,12}(\\.\\d{1,3})?$/).optional() });
 const donationSchema = z.object({
   campaignId: z.string().uuid(), donorName: z.string().trim().min(2).max(160), donationDate: z.string().date(),
-  amount: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/), currency: z.nativeEnum(Currency),
+  amount: z.string().regex(/^\\d{1,16}(\\.\\d{1,2})?$/), currency: z.nativeEnum(Currency),
   channel: z.nativeEnum(DonationChannel), status: z.enum(["PLEDGED", "PAYMENT_REPORTED"]),
   reference: z.string().trim().max(160).optional(), description: z.string().trim().max(3000).optional(),
   allocations: z.array(allocationSchema).max(20).default([])
@@ -19,7 +19,6 @@ const donationSchema = z.object({
 export async function GET() {
   const user = await apiUser();
   if (!user) return NextResponse.json({ error: "Oturum gerekli." }, { status: 401 });
-  if (user.role === "USER_ADMIN") return NextResponse.json({ error: "Bu sayfaya erişim yetkiniz yok." }, { status: 403 });
   const donations = await db.donation.findMany({
     where: donationReadScope(user),
     orderBy: { createdAt: "desc" }, take: 100,
@@ -31,7 +30,6 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await apiUser();
   if (!user) return NextResponse.json({ error: "Oturum gerekli." }, { status: 401 });
-  if (user.role === "USER_ADMIN") return NextResponse.json({ error: "Bu sayfaya erişim yetkiniz yok." }, { status: 403 });
   const body = await request.json().catch(() => null);
   const parsed = donationSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Bağış bilgilerini kontrol edin.", details: parsed.error.flatten() }, { status: 400 });
