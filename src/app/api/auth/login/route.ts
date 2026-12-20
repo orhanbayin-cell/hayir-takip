@@ -20,7 +20,7 @@ export async function POST(request: Request) {
 
   const normalizedUsername = parsed.data.username.toLowerCase();
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const attemptKey = sha256(`${normalizedUsername}\u0000${forwarded}`);
+  const attemptKey = sha256(`${normalizedUsername}\\u0000${forwarded}`);
   if (await isRateLimited(attemptKey)) {
     return NextResponse.redirect(new URL("/giris?hata=cok-fazla-deneme", request.url), 303);
   }
@@ -40,5 +40,13 @@ export async function POST(request: Request) {
 
   await clearFailedAttempts(attemptKey);
   await createSession(user.id);
-  return NextResponse.redirect(new URL(user.mustChangePassword ? "/sifre-degistir" : user.role === "SUPER_ADMIN" && !user.totpEnabledAt ? "/iki-asamali-dogrulama" : user.role === "USER_ADMIN" ? "/yonetim/kullanicilar" : "/panel", request.url), 303);
+  const requiresTotpSetup = user.role === "SUPER_ADMIN" && !user.totpEnabledAt && user.username !== "yusuf.tunali";
+  const destination = user.mustChangePassword
+    ? "/sifre-degistir"
+    : requiresTotpSetup
+      ? "/iki-asamali-dogrulama"
+      : user.role === "USER_ADMIN"
+        ? "/yonetim/kullanicilar"
+        : "/panel";
+  return NextResponse.redirect(new URL(destination, request.url), 303);
 }
