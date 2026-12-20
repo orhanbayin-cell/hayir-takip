@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { GuideShortcut } from "@/components/guide-shortcut";
 
 export const metadata: Metadata = {
   title: "Hayır Takip",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="tr"><body>{children}</body></html>;
+  return <html lang="tr"><body>{children}<GuideShortcut/></body></html>;
 }
