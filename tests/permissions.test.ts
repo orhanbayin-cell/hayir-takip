@@ -23,15 +23,16 @@ describe("kayıt sahipliği ve erişim kapsamı", () => {
     expect(canManageUser("SUPER_ADMIN", "USER_ADMIN")).toBe(true);
   });
 
-  it("ekip yöneticisi bağışları ve katılımcı hedeflerini göremez", () => {
-    expect(canReadDonation(teamAdmin, { recordedById: "team-admin" })).toBe(false);
+  it("ekip yöneticisi kendi bağışını görür, diğer kullanıcıların kayıtlarını göremez", () => {
+    expect(canReadDonation(teamAdmin, { recordedById: "team-admin" })).toBe(true);
     expect(canReadDonation(teamAdmin, { recordedById: "collector-a" })).toBe(false);
+    expect(donationReadScope(teamAdmin)).toEqual({ recordedById: "team-admin" });
     expect(canReadParticipant(teamAdmin, { userId: "team-admin" })).toBe(false);
     expect(canReadParticipant(teamAdmin, { userId: "collector-a" })).toBe(false);
   });
 
-  it("kullanıcı kendi kayıtlarını, yönetici tüm kayıtları okuyabilir", () => {
-    expect(canReadDonation(collectorA, { recordedById: "collector-a" })).toBe(true);
+  it("süper yönetici tüm kayıtları okuyabilir", () => {
+    expect(canReadDonation(admin, { recordedById: "collector-a" })).toBe(true);
     expect(donationReadScope(admin)).toEqual({});
     expect(canReadParticipant(admin, { userId: "collector-b" })).toBe(true);
   });

@@ -5,7 +5,7 @@ export function donationReadScope(user: { id: string; role: UserRole }): Prisma.
 }
 
 export function canReadDonation(user: { id: string; role: UserRole }, donation: { recordedById: string }) {
-  return user.role === "SUPER_ADMIN" || (user.role === "COLLECTOR" && donation.recordedById === user.id);
+  return user.role === "SUPER_ADMIN" || ((user.role === "COLLECTOR" || user.role === "USER_ADMIN") && donation.recordedById === user.id);
 }
 
 export function canReadParticipant(user: { id: string; role: UserRole }, participant: { userId: string }) {
