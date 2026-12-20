@@ -1,0 +1,128 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+type Campaign = { id: string; name: string; items: string[] };
+type ImportRow = { donorName: string; amount: string; channel: string; itemName?: string; line: number; issue?: string };
+
+export function DonationImport({ campaigns }: { campaigns: Campaign[] }) {
+  const [campaignId, setCampaignId] = useState(campaigns[0]?.id ?? "");
+  const [rows, setRows] = useState<ImportRow[]>([]);
+  const [donationDate, setDonationDate] = useState(new Date().toISOString().slice(0, 10));
+  const [currency, setCurrency] = useState("TRY");
+  const [status, setStatus] = useState("PAYMENT_REPORTED");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const campaign = campaigns.find((entry) => entry.id === campaignId);
+  const validRows = useMemo(() => rows.filter((row) => !row.issue), [rows]);
+
+  async function loadFile(file?: File) {
+    if (!file) return;
+    if (!/\.(csv|tsv|txt)$/i.test(file.name)) {
+      setMessage("Excel’de Dosya → Farklı Kaydet → CSV UTF-8 seçin. Ya da Excel hücrelerini kopyalayıp aşağıdaki alana yapıştırın.");
+      return;
+    }
+    setRows(parseSheet(await file.text()));
+    setMessage("");
+  }
+
+  function loadText(text: string) {
+    setRows(parseSheet(text));
+    setMessage("");
+  }
+
+  async function submit() {
+    if (!campaignId || validRows.length === 0 || validRows.length !== rows.length) return;
+    setBusy(true);
+    setMessage("");
+    const response = await fetch("/api/donations/import", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ campaignId, donationDate, currency, status, rows: validRows.map(({ donorName, amount, channel, itemName }) => ({ donorName, amount, channel, itemName })) })
+    });
+    const result = await response.json().catch(() => ({}));
+    setBusy(false);
+    if (!response.ok) { setMessage(result.error ?? "Yükleme tamamlanamadı."); return; }
+    setMessage(`${result.imported} bağış kaydedildi.${result.possibleDuplicateCount ? ` ${result.possibleDuplicateCount} satır benzer kayıt uyarısı aldı; kontrol edin.` : ""}`);
+    setRows([]);
+  }
+
+  return <section className="mt-7 space-y-5 rounded-3xl border border-[var(--line)] bg-white p-5 md:p-8">
+    <div><p className="text-sm font-medium text-[var(--brand)]">Hazır Excel listesi</p><h2 className="mt-1 text-xl font-semibold">Bağışları toplu içe aktar</h2><p className="mt-2 text-sm leading-6 text-[var(--muted)]">Excel dosyasını CSV UTF-8 olarak kaydedip seçin veya hücreleri kopyalayıp yapıştırın. Sıra No, İsim, Ödeme Yeri, Amaç ve Tutar sütunları tanınır. Para birimi, tarih ve durum bu yüklemedeki bütün satırlara uygulanır.</p></div>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <label className="text-sm font-medium">Kampanya<select className={control} value={campaignId} onChange={(event) => setCampaignId(event.target.value)}>{campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      <label className="text-sm font-medium">Bağış tarihi<input className={control} type="date" value={donationDate} onChange={(event) => setDonationDate(event.target.value)}/></label>
+      <label className="text-sm font-medium">Para birimi<select className={control} value={currency} onChange={(event) => setCurrency(event.target.value)}><option value="TRY">TRY</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label>
+      <label className="text-sm font-medium">Durum<select className={control} value={status} onChange={(event) => setStatus(event.target.value)}><option value="PAYMENT_REPORTED">Ödeme bildirildi</option><option value="PLEDGED">Taahhüt edildi</option></select></label>
+    </div>
+    <label className="block text-sm font-medium">Excel’den CSV / TSV dosyası<input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" className="mt-2 block w-full rounded-xl border border-[var(--line)] bg-white p-3 text-sm" onChange={(event) => void loadFile(event.target.files?.[0])}/></label>
+    <label className="block text-sm font-medium">Ya da Excel’den kopyaladığınız tabloyu buraya yapıştırın<textarea rows={5} className={control + " mt-2 font-mono text-xs"} placeholder={"Sıra No\tİsim\tÖdeme Yeri\tAmaç\tTutar\n1\tAyşe Örnek\tElden\t\t1000"} onChange={(event) => loadText(event.target.value)}/></label>
+    {rows.length > 0 && <div className="overflow-x-auto rounded-2xl border border-[var(--line)]"><div className="p-3 text-sm font-semibold">Ön izleme: {rows.length} satır · {validRows.length} uygun</div><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-[var(--background)]"><tr><th className="p-3">Satır</th><th className="p-3">Bağışçı</th><th className="p-3">Ödeme yeri</th><th className="p-3">Amaç</th><th className="p-3 text-right">Tutar ({currency})</th></tr></thead><tbody className="divide-y divide-[var(--line)]">{rows.slice(0, 20).map((row, index) => <tr key={index}><td className="p-3">{row.line}</td><td className="p-3">{row.donorName || "—"}</td><td className="p-3">{row.channel === "CASH" ? "Elden" : row.channel === "ASSOCIATION_BANK" ? "Sunrise / dernek hesabı" : row.channel === "ONLINE" ? "Online" : "Tanımlanamadı"}</td><td className="p-3">{row.itemName || "Genel bağış"}</td><td className="p-3 text-right">{row.amount || "—"}</td></tr>)}</tbody></table>{rows.length > 20 && <p className="p-3 text-xs text-[var(--muted)]">İlk 20 satır gösteriliyor; {rows.length} satırın tamamı içe aktarılacak.</p>}</div>}
+    <div className="rounded-2xl bg-[var(--background)] p-4 text-sm leading-6 text-[var(--muted)]"><strong className="text-[var(--foreground)]">Ödeme yeri eşlemesi:</strong> “Elden” nakit; “Sunrise” dernek banka hesabı; “Online” online ödeme olarak kaydedilir. Amaç hücresi boşsa Genel bağış sayılır. Doluysa kampanyadaki yardım kalemiyle aynı yazılmalıdır. İçe aktarılan kayıtlar seçilen duruma göre eklenir; ödeme doğrulamasını yönetici ayrıca yapar.</div>
+    {message && <p role="status" className="rounded-xl bg-[var(--brand-soft)] p-3 text-sm text-[var(--brand)]">{message}</p>}
+    <button type="button" disabled={busy || validRows.length === 0 || validRows.length !== rows.length} onClick={() => void submit()} className="w-full rounded-xl bg-[var(--brand)] px-4 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Yükleniyor…" : `${validRows.length} bağışı içe aktar`}</button>
+  </section>;
+}
+
+function parseSheet(text: string): ImportRow[] {
+  const delimiter = text.includes("\t") ? "\t" : ",";
+  const table = parseDelimited(text, delimiter).filter((row) => row.some((cell) => cell.trim() !== ""));
+  if (!table.length) return [];
+  let headerRow = -1;
+  let nameIndex = 1, channelIndex = 2, purposeIndex = 3, amountIndex = 4;
+  for (let i = 0; i < Math.min(table.length, 5); i++) {
+    const lower = table[i].map((cell) => cell.trim().toLocaleLowerCase("tr-TR"));
+    const candidateName = lower.findIndex((cell) => /^(isim|ad soyad|bağışçı|donor|name)$/.test(cell));
+    const candidateAmount = lower.findIndex((cell) => /^(tutar|toplam tutar|miktar|amount)$/.test(cell));
+    if (candidateName >= 0 || candidateAmount >= 0) {
+      headerRow = i;
+      if (candidateName >= 0) nameIndex = candidateName;
+      if (candidateAmount >= 0) amountIndex = candidateAmount;
+      const candidateChannel = lower.findIndex((cell) => /^(ödeme yeri|ödeme kanalı|kanal|payment place)$/.test(cell));
+      const candidatePurpose = lower.findIndex((cell) => /^(amaç|yardım kalemi|kalem|purpose)$/.test(cell));
+      if (candidateChannel >= 0) channelIndex = candidateChannel;
+      if (candidatePurpose >= 0) purposeIndex = candidatePurpose;
+      break;
+    }
+  }
+  return table.slice(headerRow + 1).map((cells, offset) => {
+    const donorName = cells[nameIndex]?.trim() ?? "";
+    const rawChannel = cells[channelIndex]?.trim() ?? "";
+    const itemName = cells[purposeIndex]?.trim() ?? "";
+    const amount = normalizeAmount(cells[amountIndex] ?? "");
+    const channelText = rawChannel.toLocaleLowerCase("tr-TR");
+    const channel = channelText.includes("elden") || channelText.includes("nakit") ? "CASH" : channelText.includes("sunrise") || channelText.includes("banka") ? "ASSOCIATION_BANK" : channelText.includes("online") ? "ONLINE" : "";
+    const issue = !donorName || donorName.length < 2 ? "İsim eksik" : !amount ? "Tutar eksik veya hatalı" : !channel ? "Ödeme yeri tanınmadı" : undefined;
+    return { donorName, amount, channel, itemName: itemName || undefined, line: headerRow + offset + 2, issue };
+  }).filter((row) => row.donorName || row.amount);
+}
+
+function normalizeAmount(raw: string): string {
+  let value = raw.trim().replace(/[^0-9.,-]/g, "");
+  if (!value || value.startsWith("-") || value.includes("-")) return "";
+  if (value.includes(",")) value = value.replace(/\./g, "").replace(",", ".");
+  else if ((value.match(/\./g) ?? []).length > 1) value = value.replace(/\./g, "");
+  else if (/\.\d{3}$/.test(value)) value = value.replace(".", "");
+  return /^\d{1,16}(?:\.\d{1,2})?$/.test(value) && Number(value) > 0 ? value : "";
+}
+
+function parseDelimited(text: string, delimiter: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", quoted = false;
+  const source = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (char === '"') {
+      if (quoted && source[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = !quoted;
+    } else if (char === delimiter && !quoted) { row.push(cell); cell = ""; }
+    else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && source[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += char;
+  }
+  row.push(cell); rows.push(row);
+  return rows;
+}
+
+const control = "mt-2 w-full rounded-xl border border-[var(--line)] bg-white px-3.5 py-3 text-sm outline-none focus:border-[var(--brand)]";
