@@ -45,8 +45,6 @@ export async function POST(request: Request) {
     ? "/sifre-degistir"
     : requiresTotpSetup
       ? "/iki-asamali-dogrulama"
-      : user.role === "USER_ADMIN"
-        ? "/yonetim/kullanicilar"
-        : "/panel";
+      : "/panel";
   return NextResponse.redirect(new URL(destination, request.url), 303);
 }
