@@ -103,13 +103,17 @@ function AdminPersonSummary({ person }: { person: AdminPersonSummaryData }) {
   const donorCount = new Set(person.donations.map((row) => row.donorName)).size;
   const percent = person.target.gt(0) ? Math.min(verified.div(person.target).mul(100).toNumber(), 100) : 0;
   const remaining = Prisma.Decimal.max(person.target.minus(verified), 0);
+  const reportedAndVerified = verified.plus(reported);
+  const reportedAndVerifiedPercent = person.target.gt(0) ? Math.min(reportedAndVerified.div(person.target).mul(100).toNumber(), 100) : 0;
   return <article className="rounded-2xl border border-[var(--line)] bg-white p-4">
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div><h3 className="font-semibold">{person.fullName}</h3><p className="mt-0.5 text-xs text-[var(--muted)]">{person.role === "SUPER_ADMIN" ? "Baş yönetici" : "Ekip üyesi"} · {donorCount} bağışçı · {person.donations.length} kayıt</p></div>
       <p className="text-sm font-semibold">Doğrulandı {formatMoney(verified, "USD")} <span className="font-normal text-[var(--muted)]">/ {formatMoney(person.target, "USD")}</span></p>
     </div>
     <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--brand-soft)]"><div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${percent}%` }}/></div>
-    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--muted)]"><span>Hedef: %{percent.toFixed(1)} · kalan {formatMoney(remaining, "USD")}</span><span>Taahhüt: {formatMoney(pledged, "USD")}</span><span>Ödeme bildirildi: {formatMoney(reported, "USD")}</span><span>{person.targetSource}</span></div>
+    <div className="mt-2 flex items-center justify-between gap-3 text-xs"><span className="text-[var(--muted)]">Ödeme bildirildi dahil · {formatMoney(reportedAndVerified, "USD")} / {formatMoney(person.target, "USD")}</span><span className="font-semibold text-sky-700">%{reportedAndVerifiedPercent.toFixed(1)}</span></div>
+    <div className="mt-1 h-2 overflow-hidden rounded-full bg-sky-50"><div className="h-full rounded-full bg-sky-600" style={{ width: `${reportedAndVerifiedPercent}%` }}/></div>
+    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--muted)]"><span>Doğrulanmış hedef: %{percent.toFixed(1)} · kalan {formatMoney(remaining, "USD")}</span><span>Taahhüt: {formatMoney(pledged, "USD")}</span><span>Ödeme bildirildi: {formatMoney(reported, "USD")}</span><span>{person.targetSource}</span></div>
     <details className="mt-2 border-t border-[var(--line)] pt-2">
       <summary className="cursor-pointer text-xs font-medium text-[var(--brand)]">Son bağışlar ({person.donations.length})</summary>
       <div className="mt-1 divide-y divide-[var(--line)]">{person.donations.slice(0, 3).map((donation) => <div key={donation.id} className="flex items-center justify-between gap-3 py-2 text-sm"><span><span className="font-medium">{donation.donorName}</span><span className="ml-2 text-xs text-[var(--muted)]">{statusLabel(donation.status)}</span></span><span className="shrink-0 font-semibold">{formatMoney(donation.amount, donation.currency)}</span></div>)}{person.donations.length === 0 && <p className="py-2 text-xs text-[var(--muted)]">Henüz bağış kaydı yok.</p>}</div>
