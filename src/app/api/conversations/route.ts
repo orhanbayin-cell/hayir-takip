@@ -3,6 +3,7 @@ import { ConversationType } from "@prisma/client";
 import { z } from "zod";
 import { apiUser } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
+import { canCreateBroadcast } from "@/lib/auth/conversations";
 
 export const runtime = "nodejs";
 
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
     if (!recipient) return NextResponse.json({ error: "Alıcı hesabı bulunamadı veya aktif değil." }, { status: 404 });
     recipientIds = [user.id, recipient.id];
   } else if (input.type === "BROADCAST") {
-    if (!isAdmin) return NextResponse.json({ error: "Toplu mesaj yetkisi gerekli." }, { status: 403 });
+    if (!canCreateBroadcast(user.role)) return NextResponse.json({ error: "Toplu mesaj yetkisi gerekli." }, { status: 403 });
     const recipients = await db.user.findMany({ where: { isActive: true }, select: { id: true } });
     recipientIds = [...new Set([user.id, ...recipients.map((recipient) => recipient.id)])];
   } else if (input.type === "FEEDBACK") {
