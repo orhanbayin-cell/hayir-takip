@@ -3,15 +3,27 @@ import { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
-import { DonationDonorEditor } from "@/components/donation-donor-editor";
+import { DonationRecordActions } from "@/components/donation-record-actions";
 
 export default async function MyDonationsPage() {
   const session = await requireUser();
   const donations = await db.donation.findMany({
     where: { recordedById: session.user.id },
     orderBy: [{ donationDate: "desc" }, { createdAt: "desc" }],
-    include: { campaign: { select: { name: true } }, allocations: { select: { itemNameSnapshot: true } } }
+    include: {
+      campaign: { select: { name: true } },
+      allocations: { select: { itemId: true, itemNameSnapshot: true, allocatedAmount: true, quantity: true } }
+    }
   });
+  const campaignIds = [...new Set(donations.map((donation) => donation.campaignId))];
+  const campaigns = campaignIds.length ? await db.campaign.findMany({
+    where: { id: { in: campaignIds } },
+    select: { id: true, assistanceItems: { select: { itemId: true, item: { select: { name: true } } } } }
+  }) : [];
+  const itemOptionsByCampaign = new Map(campaigns.map((campaign) => [
+    campaign.id,
+    Array.from(new Map(campaign.assistanceItems.map((price) => [price.itemId, { id: price.itemId, name: price.item.name }])).values())
+  ]));
   const active = donations.filter((donation) => donation.status !== "CANCELLED");
   const donors = new Map<string, { count: number; pledged: Prisma.Decimal; reported: Prisma.Decimal; verified: Prisma.Decimal; cancelled: number; items: Set<string> }>();
   for (const donation of donations) {
@@ -33,7 +45,29 @@ export default async function MyDonationsPage() {
       {[["Taahhüt", sum("PLEDGED")], ["Ödeme bildirildi", sum("PAYMENT_REPORTED")], ["Doğrulandı", sum("PAYMENT_VERIFIED")], ["Bağışçı", donorRows.length]].map(([label, amount]) => <article key={String(label)} className="rounded-2xl border border-[var(--line)] bg-white p-5"><p className="text-sm text-[var(--muted)]">{String(label)}</p><p className="mt-2 text-xl font-semibold">{String(label) === "Bağışçı" ? String(amount) : formatMoney(amount as Prisma.Decimal, "USD")}</p></article>)}
     </section>
     <section className="mt-6 rounded-3xl border border-[var(--line)] bg-white p-5 md:p-7"><h2 className="font-semibold">Bağışçı bazında özet</h2>{donorRows.length ? <div className="mt-3 divide-y divide-[var(--line)]">{donorRows.map((donor) => <article key={donor.donorName} className="grid gap-2 py-4 sm:grid-cols-[1fr_auto] sm:items-center"><div><p className="font-medium">{donor.donorName}</p><p className="mt-1 text-xs text-[var(--muted)]">{donor.count} kayıt{donor.cancelled ? ` · ${donor.cancelled} iptal` : ""}</p>{donor.items.size > 0 && <p className="mt-1 text-xs text-[var(--brand)]">Yardım türü: {Array.from(donor.items).join(" · ")}</p>}</div><div className="grid grid-cols-3 gap-3 text-right text-xs sm:min-w-[380px]"><p><span className="block text-[var(--muted)]">Taahhüt</span><strong>{formatMoney(donor.pledged, "USD")}</strong></p><p><span className="block text-[var(--muted)]">Bildirildi</span><strong>{formatMoney(donor.reported, "USD")}</strong></p><p><span className="block text-[var(--muted)]">Doğrulandı</span><strong>{formatMoney(donor.verified, "USD")}</strong></p></div></article>)}</div> : <p className="py-8 text-sm text-[var(--muted)]">Henüz bağış kaydı yok.</p>}</section>
-    <section className="mt-6 rounded-3xl border border-[var(--line)] bg-white p-5 md:p-7"><h2 className="font-semibold">Tüm bağış kayıtları</h2>{donations.length ? <div className="mt-3 divide-y divide-[var(--line)]">{donations.map((donation) => <article key={donation.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><p className="font-medium">{donation.donorName}</p><p className="mt-1 text-xs text-[var(--muted)]">{donation.campaign.name} · {new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium" }).format(donation.donationDate)} · {statusLabel(donation.status)}</p>{donation.allocations.length > 0 && <p className="mt-1 text-xs text-[var(--muted)]">Yardım türü: {donation.allocations.map((allocation) => allocation.itemNameSnapshot).join(" · ")}</p>}</div><div className="flex items-center gap-3"><p className="font-semibold">{formatMoney(donation.amount, donation.currency)} <span className="text-xs font-normal text-[var(--muted)]">({formatMoney(donation.amountUsd, "USD")})</span></p><DonationDonorEditor donationId={donation.id} initialName={donation.donorName} canEdit={donation.status !== "CANCELLED" && (session.user.role === "SUPER_ADMIN" || donation.status !== "PAYMENT_VERIFIED")} /></div></article>)}</div> : <p className="py-8 text-sm text-[var(--muted)]">Henüz bağış kaydı yok.</p>}</section>
+    <section className="mt-6 rounded-3xl border border-[var(--line)] bg-white p-5 md:p-7"><h2 className="font-semibold">Tüm bağış kayıtları</h2><p className="mt-1 text-xs text-[var(--muted)]">Kendi kayıtlarınızı düzenleyebilirsiniz. İptal edilen kayıtlar silinmez; denetim izi için saklanır.</p>{donations.length ? <div className="mt-3 divide-y divide-[var(--line)]">{donations.map((donation) => {
+      const canEdit = donation.status !== "CANCELLED" && (session.user.role === "SUPER_ADMIN" || donation.status !== "PAYMENT_VERIFIED");
+      const canCancel = donation.status !== "CANCELLED" && (session.user.role === "SUPER_ADMIN" || donation.status !== "PAYMENT_VERIFIED");
+      return <article key={donation.id} className="grid gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start"><div><p className="font-medium">{donation.donorName}</p><p className="mt-1 text-xs text-[var(--muted)]">{donation.campaign.name} · {new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "UTC" }).format(donation.donationDate)} · {statusLabel(donation.status)}</p><p className="mt-1 text-sm font-semibold">{formatMoney(donation.amount, donation.currency)} <span className="text-xs font-normal text-[var(--muted)]">({formatMoney(donation.amountUsd, "USD")})</span></p>{donation.allocations.length > 0 && <p className="mt-1 text-xs text-[var(--muted)]">Yardım türü: {donation.allocations.map((allocation) => allocation.itemNameSnapshot).join(" · ")}</p>}</div><DonationRecordActions
+        donationId={donation.id}
+        canEdit={canEdit}
+        canCancel={canCancel}
+        items={itemOptionsByCampaign.get(donation.campaignId) ?? []}
+        initialValues={{
+          donorName: donation.donorName,
+          amount: donation.amount.toString(),
+          currency: donation.currency,
+          donationDate: donation.donationDate.toISOString().slice(0, 10),
+          channel: donation.channel,
+          status: donation.status,
+          reference: donation.reference ?? "",
+          description: donation.description ?? "",
+          followUpDate: donation.followUpAt?.toISOString().slice(0, 10) ?? "",
+          followUpNote: donation.followUpNote ?? "",
+          allocations: donation.allocations.map((allocation) => ({ itemId: allocation.itemId ?? "", amount: allocation.allocatedAmount.toString(), quantity: allocation.quantity?.toString() ?? "" }))
+        }}
+      /></article>;
+    })}</div> : <p className="py-8 text-sm text-[var(--muted)]">Henüz bağış kaydı yok.</p>}</section>
   </div></main>;
 }
 function statusLabel(status: string) { return ({ PLEDGED: "Taahhüt edildi", PAYMENT_REPORTED: "Ödeme bildirildi", PAYMENT_VERIFIED: "Ödeme doğrulandı", CANCELLED: "İptal edildi" } as Record<string, string>)[status] ?? status; }
