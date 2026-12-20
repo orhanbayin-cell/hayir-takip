@@ -37,10 +37,11 @@ export async function POST(request: Request) {
   if (user.role === "COLLECTOR" && !(await isCampaignParticipant(input.campaignId, user.id))) return NextResponse.json({ error: "Bu kampanyaya erişiminiz yok." }, { status: 403 });
   const campaign = await db.campaign.findUnique({ where: { id: input.campaignId } });
   if (!campaign || campaign.status !== "ACTIVE") return NextResponse.json({ error: "Kampanya bağış kabul etmiyor." }, { status: 409 });
-  const now = new Date();
+  const donationDateStart = new Date(`${input.donationDate}T00:00:00.000Z`);
+  const donationDateEnd = new Date(donationDateStart.getTime() + 24 * 60 * 60 * 1000);
   let rate = new Prisma.Decimal(1);
   if (input.currency !== "USD") {
-    const exchangeRate = await db.campaignExchangeRate.findFirst({ where: { campaignId: campaign.id, currency: input.currency, validFrom: { lte: now }, OR: [{ validTo: null }, { validTo: { gt: now } }] }, orderBy: { validFrom: "desc" } });
+    const exchangeRate = await db.campaignExchangeRate.findFirst({ where: { campaignId: campaign.id, currency: input.currency, validFrom: { lt: donationDateEnd }, OR: [{ validTo: null }, { validTo: { gt: donationDateStart } }] }, orderBy: { validFrom: "desc" } });
     if (!exchangeRate) return NextResponse.json({ error: `Kampanya için ${input.currency} kuru tanımlı değil.` }, { status: 409 });
     rate = exchangeRate.usdPerUnit;
   }
@@ -53,12 +54,12 @@ export async function POST(request: Request) {
   const donation = await db.$transaction(async (tx) => {
     const row = await tx.donation.create({ data: {
       campaignId: campaign.id, recordedById: user.id, donorName: input.donorName,
-      donationDate: new Date(`${input.donationDate}T00:00:00.000Z`), amount, currency: input.currency,
+      donationDate: donationDateStart, amount, currency: input.currency,
       exchangeRateSnapshot: rate, amountUsd, channel: input.channel, status: input.status,
       reference: input.reference || null, description: input.description || null
     } });
     for (const allocation of input.allocations) {
-      const currentItem = allocation.itemId ? await tx.campaignAssistanceItem.findFirst({ where: { campaignId: campaign.id, itemId: allocation.itemId, validFrom: { lte: now }, OR: [{ validTo: null }, { validTo: { gt: now } }] }, include: { item: true }, orderBy: { validFrom: "desc" } }) : null;
+      const currentItem = allocation.itemId ? await tx.campaignAssistanceItem.findFirst({ where: { campaignId: campaign.id, itemId: allocation.itemId, validFrom: { lt: donationDateEnd }, OR: [{ validTo: null }, { validTo: { gt: donationDateStart } }] }, include: { item: true }, orderBy: { validFrom: "desc" } }) : null;
       if (allocation.itemId && !currentItem) throw new Error("Kampanyadaki yardım kalemi bulunamadı.");
       await tx.donationAllocation.create({ data: {
         donationId: row.id, itemId: currentItem?.itemId ?? null,

@@ -36,14 +36,15 @@ export async function POST(request: Request) {
   if (!campaign || campaign.status !== "ACTIVE") return NextResponse.json({ error: "Kampanya bağış kabul etmiyor." }, { status: 409 });
 
   const date = new Date(`${input.donationDate}T00:00:00.000Z`);
+  const nextDate = new Date(date.getTime() + 24 * 60 * 60 * 1000);
   const rate = input.currency === "USD" ? new Prisma.Decimal(1) : (await db.campaignExchangeRate.findFirst({
-    where: { campaignId: campaign.id, currency: input.currency, validFrom: { lte: date }, OR: [{ validTo: null }, { validTo: { gt: date } }] },
+    where: { campaignId: campaign.id, currency: input.currency, validFrom: { lt: nextDate }, OR: [{ validTo: null }, { validTo: { gt: date } }] },
     orderBy: { validFrom: "desc" }
   }))?.usdPerUnit;
   if (!rate) return NextResponse.json({ error: `Kampanya için ${input.currency} kuru seçilen tarihte tanımlı değil.` }, { status: 409 });
 
   const itemPrices = await db.campaignAssistanceItem.findMany({
-    where: { campaignId: campaign.id, validFrom: { lte: date }, OR: [{ validTo: null }, { validTo: { gt: date } }] },
+    where: { campaignId: campaign.id, validFrom: { lt: nextDate }, OR: [{ validTo: null }, { validTo: { gt: date } }] },
     include: { item: { select: { name: true } } },
     orderBy: { validFrom: "desc" }
   });

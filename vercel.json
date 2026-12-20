@@ -6,7 +6,7 @@
   "crons": [
     {
       "path": "/api/cron/exchange-rates",
-      "schedule": "0 14 * * 1-5"
+      "schedule": "0 14 * * *"
     }
   ],
   "git": {
