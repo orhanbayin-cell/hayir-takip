@@ -21,13 +21,15 @@ export function DonationImport({ campaigns }: { campaigns: Campaign[] }) {
       setMessage("Excel’de Dosya → Farklı Kaydet → CSV UTF-8 seçin. Ya da Excel hücrelerini kopyalayıp aşağıdaki alana yapıştırın.");
       return;
     }
-    setRows(parseSheet(await file.text()));
-    setMessage("");
+    const parsed = parseSheet(await file.text());
+    setRows(parsed);
+    setMessage(parsed.length ? "" : "Dosyada uygun bağış satırı bulunamadı. CSV ayırıcısı ve sütun başlıklarını kontrol edin; Excel tablosunu yapıştırmayı da deneyebilirsiniz.");
   }
 
   function loadText(text: string) {
-    setRows(parseSheet(text));
-    setMessage("");
+    const parsed = parseSheet(text);
+    setRows(parsed);
+    setMessage(text.trim() && !parsed.length ? "Yapıştırılan tabloda uygun satır bulunamadı. Sütun başlıklarını ve ayırıcıları kontrol edin." : "");
   }
 
   async function submit() {
@@ -64,13 +66,27 @@ export function DonationImport({ campaigns }: { campaigns: Campaign[] }) {
 }
 
 function parseSheet(text: string): ImportRow[] {
-  const delimiter = text.includes("\t") ? "\t" : ",";
-  const table = parseDelimited(text, delimiter).filter((row) => row.some((cell) => cell.trim() !== ""));
+  const source = text.replace(/^\\uFEFF/, "");
+  const candidates = ["\\t", ";", ","].map((delimiter) => {
+    const table = parseDelimited(source, delimiter).filter((row) => row.some((cell) => cell.trim() !== ""));
+    let score = 0;
+    for (const row of table.slice(0, 5)) {
+      const lower = row.map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\\s+/g, " "));
+      if (lower.some((cell) => /^(isim|ad soyad|bağışçı|donor|name)$/.test(cell))) score += 2;
+      if (lower.some((cell) => /^(tutar|toplam tutar|miktar|amount)$/.test(cell))) score += 2;
+      if (lower.some((cell) => /^(ödeme yeri|ödeme kanalı|kanal|payment place)$/.test(cell))) score += 1;
+      if (lower.some((cell) => /^(amaç|yardım kalemi|kalem|purpose)$/.test(cell))) score += 1;
+    }
+    return { table, score };
+  });
+  const { table } = candidates.reduce((best, candidate) =>
+    candidate.score > best.score || (candidate.score === best.score && candidate.table[0]?.length > best.table[0]?.length) ? candidate : best
+  );
   if (!table.length) return [];
   let headerRow = -1;
   let nameIndex = 1, channelIndex = 2, purposeIndex = 3, amountIndex = 4;
   for (let i = 0; i < Math.min(table.length, 5); i++) {
-    const lower = table[i].map((cell) => cell.trim().toLocaleLowerCase("tr-TR"));
+    const lower = table[i].map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\\s+/g, " "));
     const candidateName = lower.findIndex((cell) => /^(isim|ad soyad|bağışçı|donor|name)$/.test(cell));
     const candidateAmount = lower.findIndex((cell) => /^(tutar|toplam tutar|miktar|amount)$/.test(cell));
     if (candidateName >= 0 || candidateAmount >= 0) {
