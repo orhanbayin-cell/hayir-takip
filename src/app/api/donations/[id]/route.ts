@@ -61,7 +61,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const allocationTotal = parsed.data.allocations.reduce((sum, item) => sum.plus(item.amount), new Prisma.Decimal(0));
   if (allocationTotal.gt(amount)) return NextResponse.json({ error: "Yardım kalemlerine dağıtılan tutar bağış tutarını geçemez." }, { status: 400 });
 
-  const resolvedAllocations = [];
+  const resolvedAllocations: Array<{ itemId: string | null; itemNameSnapshot: string; quantity: Prisma.Decimal | null; unitPriceSnapshotTry: Prisma.Decimal | null; allocatedAmount: Prisma.Decimal }> = [];
   for (const allocation of parsed.data.allocations) {
     const currentItem = allocation.itemId ? await db.campaignAssistanceItem.findFirst({
       where: { campaignId: donation.campaignId, itemId: allocation.itemId, validFrom: { lt: dateEnd }, OR: [{ validTo: null }, { validTo: { gt: dateStart } }] },
