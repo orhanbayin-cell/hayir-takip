@@ -25,7 +25,7 @@ export default function AccountRecoveryPage() {
         <p className="text-sm font-semibold text-[var(--brand)]">Hayır Takip · Hesap kurtarma</p>
         <h1 className="mt-6 text-2xl font-semibold tracking-tight">İki yönetici hesabını hazırla</h1>
         <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-          Orhan Bayın için sınırlı yönetici hesabı açılır veya yenilenir. Yusuf Tunalı'nın geçici şifresi sıfırlanır ve Authenticator kurulumu yeniden başlatılır.
+          Orhan Bayın için sınırlı yönetici hesabı açılır veya yenilenir. Yusuf Tunalı hesabının geçici şifresi sıfırlanır ve Authenticator kurulumu yeniden başlatılır.
         </p>
         <AccountRecoveryForm />
       </section>
