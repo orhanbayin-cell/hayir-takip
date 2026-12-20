@@ -75,7 +75,7 @@ export function AccountRecoveryForm() {
         {pending ? "Hesaplar hazırlanıyor…" : "İki hesabı hazırla"}
       </button>
       <p className="text-xs leading-5 text-[var(--muted)]">
-        Her iki geçici şifreyi yalnız ilgili kişiye iletin. Yusuf'un mevcut şifresi ve Authenticator kaydı yenilenir; açık oturumları kapatılır.
+        Her iki geçici şifreyi yalnız ilgili kişiye iletin. Yusuf hesabının mevcut şifresi ve Authenticator kaydı yenilenir; açık oturumlar kapatılır.
         Bu kurtarma kodu işlem başarılı olursa bir daha kullanılamaz.
       </p>
     </form>
