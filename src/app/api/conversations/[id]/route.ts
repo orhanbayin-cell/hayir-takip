@@ -21,10 +21,11 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const member = conversation?.participants.some((participant) => participant.userId === user.id) ?? false;
   if (!conversation || (!member && !(isAdmin && conversation.type === "FEEDBACK"))) return NextResponse.json({ error: "Kayıt bulunamadı." }, { status: 404 });
   if (member) await db.conversationParticipant.updateMany({ where: { conversationId: id, userId: user.id }, data: { lastReadAt: new Date() } });
+  else if (isAdmin && conversation.type === "FEEDBACK") await db.conversationParticipant.create({ data: { conversationId: id, userId: user.id, lastReadAt: new Date() } });
   return NextResponse.json({
     id: conversation.id, type: conversation.type, status: conversation.status, subject: conversation.subject,
     createdById: conversation.createdById,
-    participants: conversation.participants.map((participant) => ({ id: participant.user.id, fullName: participant.user.fullName })),
+    participants: conversation.type === "BROADCAST" ? [] : conversation.participants.map((participant) => ({ id: participant.user.id, fullName: participant.user.fullName })),
     messages: conversation.messages.map((message) => ({ id: message.id, senderId: message.senderId, senderName: message.sender.fullName, body: message.body, createdAt: message.createdAt }))
   });
 }
