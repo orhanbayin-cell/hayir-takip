@@ -83,7 +83,7 @@ function parseSheet(text: string): ImportRow[] {
     for (const row of table.slice(0, 5)) {
       const lower = row.map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " "));
       if (lower.some((cell) => /^(isim|ad soyad|bağışçı|donor|name)$/.test(cell))) score += 2;
-      if (lower.some((cell) => /^(tutar|toplam tutar|miktar|amount)$/.test(cell))) score += 2;
+      if (lower.some((cell) => /^(tutar|toplam tutar|miktar|amount)(\s*(try|tl|usd|eur))?$/.test(cell))) score += 2;
       if (lower.some((cell) => /^(ödeme yeri|ödeme kanalı|kanal|payment place)$/.test(cell))) score += 1;
       if (lower.some((cell) => /^(amaç|yardım kalemi|kalem|purpose)$/.test(cell))) score += 1;
     }
@@ -98,7 +98,7 @@ function parseSheet(text: string): ImportRow[] {
   for (let i = 0; i < Math.min(table.length, 5); i++) {
     const lower = table[i].map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " "));
     const candidateName = lower.findIndex((cell) => /^(isim|ad soyad|bağışçı|donor|name)$/.test(cell));
-    const candidateAmount = lower.findIndex((cell) => /^(tutar|toplam tutar|miktar|amount)(\\s*(try|tl|usd|eur))?$/.test(cell));
+    const candidateAmount = lower.findIndex((cell) => /^(tutar|toplam tutar|miktar|amount )(\s*(try|tl|usd|eur))?$/.test(cell));
     const candidateChannel = lower.findIndex((cell) => /^(ödeme yeri|ödeme kanalı|kanal|payment place)$/.test(cell));
     const candidatePurpose = lower.findIndex((cell) => /^(amaç|yardım kalemi|kalem|purpose)$/.test(cell));
     const candidateSequence = lower.findIndex((cell) => /^(sıra no|sira no|sıra|sira|row no|row)$/.test(cell));
