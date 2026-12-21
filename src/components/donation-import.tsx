@@ -12,30 +12,38 @@ export function DonationImport({ campaigns }: { campaigns: Campaign[] }) {
   const [currency, setCurrency] = useState("TRY");
   const [status, setStatus] = useState("PAYMENT_REPORTED");
   const [message, setMessage] = useState("");
+  const [messageIsError, setMessageIsError] = useState(false);
   const [busy, setBusy] = useState(false);
   const validRows = useMemo(() => rows.filter((row) => !row.issue), [rows]);
 
   async function loadFile(file?: File) {
     if (!file) return;
+    setRows([]);
+    setMessage("");
+    setMessageIsError(false);
     if (!/\.(csv|tsv|txt)$/i.test(file.name)) {
-      setMessage("Excel’de Dosya → Farklı Kaydet → CSV UTF-8 seçin. Ya da Excel hücrelerini kopyalayıp aşağıdaki alana yapıştırın.");
+      setMessageIsError(true);
+      setMessage("Bu dosya türünü okuyamıyorum. Excel’de CSV UTF-8 olarak kaydedin veya tabloyu aşağıya yapıştırın.");
       return;
     }
     const parsed = parseSheet(await file.text());
     setRows(parsed);
-    setMessage(parsed.length ? "" : "Dosyada uygun bağış satırı bulunamadı. CSV ayırıcısı ve sütun başlıklarını kontrol edin; Excel tablosunu yapıştırmayı da deneyebilirsiniz.");
+    setMessageIsError(parsed.length === 0);
+    setMessage(parsed.length ? "" : "Dosyada okunabilir bağış satırı bulamadım. İlk satırda İsim ve Tutar sütunlarını bulundurun; ödeme yeri sütununu da Elden, Sunrise veya Online yazın.");
   }
 
   function loadText(text: string) {
     const parsed = parseSheet(text);
     setRows(parsed);
-    setMessage(text.trim() && !parsed.length ? "Yapıştırılan tabloda uygun satır bulunamadı. Sütun başlıklarını ve ayırıcıları kontrol edin." : "");
+    setMessageIsError(Boolean(text.trim() && !parsed.length));
+    setMessage(text.trim() && !parsed.length ? "Tabloda okunabilir bağış satırı bulamadım. İlk satırda İsim ve Tutar sütunlarını bulundurun." : "");
   }
 
   async function submit() {
     if (!campaignId || validRows.length === 0 || validRows.length !== rows.length) return;
     setBusy(true);
     setMessage("");
+    setMessageIsError(false);
     const response = await fetch("/api/donations/import", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -43,7 +51,8 @@ export function DonationImport({ campaigns }: { campaigns: Campaign[] }) {
     });
     const result = await response.json().catch(() => ({}));
     setBusy(false);
-    if (!response.ok) { setMessage(result.error ?? "Yükleme tamamlanamadı."); return; }
+    if (!response.ok) { setMessageIsError(true); setMessage(result.error ?? "Yükleme tamamlanamadı."); setBusy(false); return; }
+    setMessageIsError(false);
     setMessage(`${result.imported} bağış kaydedildi.${result.possibleDuplicateCount ? ` ${result.possibleDuplicateCount} satır benzer kayıt uyarısı aldı; kontrol edin.` : ""}`);
     setRows([]);
   }
@@ -57,23 +66,24 @@ export function DonationImport({ campaigns }: { campaigns: Campaign[] }) {
       <label className="text-sm font-medium">Durum<select className={control} value={status} onChange={(event) => setStatus(event.target.value)}><option value="PAYMENT_REPORTED">Ödeme bildirildi</option><option value="PLEDGED">Taahhüt edildi</option></select></label>
     </div>
     <label className="block text-sm font-medium">Excel’den CSV / TSV dosyası<input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" className="mt-2 block w-full rounded-xl border border-[var(--line)] bg-white p-3 text-sm" onChange={(event) => void loadFile(event.target.files?.[0])}/></label>
+    <p className="text-xs text-[var(--muted)]">Dosya seçince ön izleme otomatik açılır. Excel’de “Sıra No, İsim, Ödeme Yeri, Amaç, Tutar” sütunlarını kullanın.</p>
     <label className="block text-sm font-medium">Ya da Excel’den kopyaladığınız tabloyu buraya yapıştırın<textarea rows={5} className={control + " mt-2 font-mono text-xs"} placeholder={"Sıra No\tİsim\tÖdeme Yeri\tAmaç\tTutar\n1\tAyşe Örnek\tElden\t\t1000"} onChange={(event) => loadText(event.target.value)}/></label>
     {rows.length > 0 && <div className="overflow-x-auto rounded-2xl border border-[var(--line)]"><div className="p-3 text-sm font-semibold">Ön izleme: {rows.length} satır · {validRows.length} uygun</div><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-[var(--background)]"><tr><th className="p-3">Satır</th><th className="p-3">Bağışçı</th><th className="p-3">Ödeme yeri</th><th className="p-3">Amaç</th><th className="p-3 text-right">Tutar ({currency})</th><th className="p-3">Kontrol</th></tr></thead><tbody className="divide-y divide-[var(--line)]">{rows.slice(0, 20).map((row, index) => <tr key={index}><td className="p-3">{row.line}</td><td className="p-3">{row.donorName || "—"}</td><td className="p-3">{row.channel === "CASH" ? "Elden" : row.channel === "ASSOCIATION_BANK" ? "Sunrise / dernek hesabı" : row.channel === "ONLINE" ? "Online" : "Tanımlanamadı"}</td><td className="p-3">{row.itemName || "Genel bağış"}</td><td className="p-3 text-right">{row.amount || "—"}</td><td className={row.issue ? "p-3 text-red-700" : "p-3 text-[var(--brand)]"}>{row.issue ?? "Hazır"}</td></tr>)}</tbody></table>{rows.length > 20 && <p className="p-3 text-xs text-[var(--muted)]">İlk 20 satır gösteriliyor; {rows.length} satırın tamamı içe aktarılacak.</p>}</div>}
     <div className="rounded-2xl bg-[var(--background)] p-4 text-sm leading-6 text-[var(--muted)]"><strong className="text-[var(--foreground)]">Ödeme yeri eşlemesi:</strong> “Elden” nakit; “Sunrise” dernek banka hesabı; “Online” online ödeme olarak kaydedilir. Amaç hücresi boşsa Genel bağış sayılır. Doluysa kampanyadaki yardım kalemiyle aynı yazılmalıdır. İçe aktarılan kayıtlar seçilen duruma göre eklenir; ödeme doğrulamasını yönetici ayrıca yapar.</div>
-    {message && <p role="status" className="rounded-xl bg-[var(--brand-soft)] p-3 text-sm text-[var(--brand)]">{message}</p>}
-    <button type="button" disabled={busy || validRows.length === 0 || validRows.length !== rows.length} onClick={() => void submit()} className="w-full rounded-xl bg-[var(--brand)] px-4 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Yükleniyor…" : `${validRows.length} bağışı içe aktar`}</button>
+    {message && <p role="status" className={messageIsError ? "rounded-xl bg-red-50 p-3 text-sm text-red-700" : "rounded-xl bg-[var(--brand-soft)] p-3 text-sm text-[var(--brand)]"}>{message}</p>}
+    <button type="button" disabled={busy || validRows.length === 0 || validRows.length !== rows.length} onClick={() => void submit()} className="w-full rounded-xl bg-[var(--brand)] px-4 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Yükleniyor…" : rows.length === 0 ? "Önce dosya seçin veya tabloyu yapıştırın" : validRows.length !== rows.length ? `${rows.length - validRows.length} satırı düzeltin` : `${validRows.length} bağışı içe aktar`}</button>
   </section>;
 }
 
 function parseSheet(text: string): ImportRow[] {
-  const source = text.replace(/^\\uFEFF/, "");
-  const candidates = ["\\t", ";", ","].map((delimiter) => {
+  const source = text.replace(/^\uFEFF/, "");
+  const candidates = ["\t", ";", ","].map((delimiter) => {
     const table = parseDelimited(source, delimiter).filter((row) => row.some((cell) => cell.trim() !== ""));
     let score = 0;
     for (const row of table.slice(0, 5)) {
-      const lower = row.map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\\s+/g, " "));
+      const lower = row.map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " "));
       if (lower.some((cell) => /^(isim|ad soyad|bağışçı|donor|name)$/.test(cell))) score += 2;
-      if (lower.some((cell) => /^(tutar|toplam tutar|miktar|amount)$/.test(cell))) score += 2;
+      if (lower.some((cell) => /^(tutar|toplam tutar|miktar|amount)(\s*(try|tl|usd|eur))?$/.test(cell))) score += 2;
       if (lower.some((cell) => /^(ödeme yeri|ödeme kanalı|kanal|payment place)$/.test(cell))) score += 1;
       if (lower.some((cell) => /^(amaç|yardım kalemi|kalem|purpose)$/.test(cell))) score += 1;
     }
@@ -86,15 +96,21 @@ function parseSheet(text: string): ImportRow[] {
   let headerRow = -1;
   let nameIndex = 1, channelIndex = 2, purposeIndex = 3, amountIndex = 4;
   for (let i = 0; i < Math.min(table.length, 5); i++) {
-    const lower = table[i].map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\\s+/g, " "));
+    const lower = table[i].map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " "));
     const candidateName = lower.findIndex((cell) => /^(isim|ad soyad|bağışçı|donor|name)$/.test(cell));
-    const candidateAmount = lower.findIndex((cell) => /^(tutar|toplam tutar|miktar|amount)$/.test(cell));
-    if (candidateName >= 0 || candidateAmount >= 0) {
+    const candidateAmount = lower.findIndex((cell) => /^(tutar|toplam tutar|miktar|amount)(\s*(try|tl|usd|eur))?$/.test(cell));
+    const candidateChannel = lower.findIndex((cell) => /^(ödeme yeri|ödeme kanalı|kanal|payment place)$/.test(cell));
+    const candidatePurpose = lower.findIndex((cell) => /^(amaç|yardım kalemi|kalem|purpose)$/.test(cell));
+    const candidateSequence = lower.findIndex((cell) => /^(sıra no|sira no|sıra|sira|row no|row)$/.test(cell));
+    if (candidateName >= 0 && (candidateAmount >= 0 || candidateChannel >= 0 || candidatePurpose >= 0 || candidateSequence >= 0)) {
       headerRow = i;
-      if (candidateName >= 0) nameIndex = candidateName;
+      nameIndex = candidateName;
       if (candidateAmount >= 0) amountIndex = candidateAmount;
-      const candidateChannel = lower.findIndex((cell) => /^(ödeme yeri|ödeme kanalı|kanal|payment place)$/.test(cell));
-      const candidatePurpose = lower.findIndex((cell) => /^(amaç|yardım kalemi|kalem|purpose)$/.test(cell));
+      else {
+        const usedColumns = new Set([candidateName, candidateChannel, candidatePurpose, candidateSequence].filter((index) => index >= 0));
+        const amountCandidates = lower.map((_, index) => index).filter((index) => !usedColumns.has(index));
+        if (amountCandidates.length > 0) amountIndex = amountCandidates[amountCandidates.length - 1];
+      }
       if (candidateChannel >= 0) channelIndex = candidateChannel;
       if (candidatePurpose >= 0) purposeIndex = candidatePurpose;
       break;
