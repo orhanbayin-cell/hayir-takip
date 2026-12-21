@@ -76,12 +76,12 @@ export function DonationImport({ campaigns }: { campaigns: Campaign[] }) {
 }
 
 function parseSheet(text: string): ImportRow[] {
-  const source = text.replace(/^\\uFEFF/, "");
-  const candidates = ["\\t", ";", ","].map((delimiter) => {
+  const source = text.replace(/^\uFEFF/, "");
+  const candidates = ["\t", ";", ","].map((delimiter) => {
     const table = parseDelimited(source, delimiter).filter((row) => row.some((cell) => cell.trim() !== ""));
     let score = 0;
     for (const row of table.slice(0, 5)) {
-      const lower = row.map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\\s+/g, " "));
+      const lower = row.map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " "));
       if (lower.some((cell) => /^(isim|ad soyad|bağışçı|donor|name)$/.test(cell))) score += 2;
       if (lower.some((cell) => /^(tutar|toplam tutar|miktar|amount)$/.test(cell))) score += 2;
       if (lower.some((cell) => /^(ödeme yeri|ödeme kanalı|kanal|payment place)$/.test(cell))) score += 1;
@@ -96,7 +96,7 @@ function parseSheet(text: string): ImportRow[] {
   let headerRow = -1;
   let nameIndex = 1, channelIndex = 2, purposeIndex = 3, amountIndex = 4;
   for (let i = 0; i < Math.min(table.length, 5); i++) {
-    const lower = table[i].map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\\s+/g, " "));
+    const lower = table[i].map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " "));
     const candidateName = lower.findIndex((cell) => /^(isim|ad soyad|bağışçı|donor|name)$/.test(cell));
     const candidateAmount = lower.findIndex((cell) => /^(tutar|toplam tutar|miktar|amount)(\\s*(try|tl|usd|eur))?$/.test(cell));
     const candidateChannel = lower.findIndex((cell) => /^(ödeme yeri|ödeme kanalı|kanal|payment place)$/.test(cell));
