@@ -17,7 +17,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <form className="mt-7 space-y-4" action="/api/auth/login" method="post">
           <label className="block text-sm font-medium">Kullanıcı adı<input required name="username" autoComplete="username" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]"/></label>
           <label className="block text-sm font-medium">Şifre<input required name="password" type="password" autoComplete="current-password" className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]"/></label>
-          <label className="block text-sm font-medium">Doğrulama kodu <span className="font-normal text-[var(--muted)]">(gerekiyorsa)</span><input name="totp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]"/></label>
+          <label className="block text-sm font-medium">Authenticator kodu <span className="font-normal text-[var(--muted)]">(yalnızca isteyen hesaplar için)</span><input name="totp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} className="mt-2 w-full rounded-xl border border-[var(--line)] px-3.5 py-3 outline-none focus:border-[var(--brand)]"/></label>
+          <p className="-mt-2 text-xs leading-5 text-[var(--muted)]">Ekip üyeleri ve Yusuf Tunalı bu alanı boş bırakabilir. Diğer baş yöneticiler Authenticator uygulamasındaki 6 haneli kodu girer.</p>
           <button className="w-full rounded-xl bg-[var(--brand)] px-4 py-3 font-semibold text-white hover:opacity-90">Giriş yap</button>
         </form>
         <Link href="/#release-history" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[var(--brand)]">Sürüm geçmişi →</Link>
