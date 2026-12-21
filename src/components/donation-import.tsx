@@ -98,7 +98,7 @@ function parseSheet(text: string): ImportRow[] {
   for (let i = 0; i < Math.min(table.length, 5); i++) {
     const lower = table[i].map((cell) => cell.trim().toLocaleLowerCase("tr-TR").replace(/\s+/g, " "));
     const candidateName = lower.findIndex((cell) => /^(isim|ad soyad|bağışçı|donor|name)$/.test(cell));
-    const candidateAmount = lower.findIndex((cell) => /^(tutar|toplam tutar|miktar|amount )(\s*(try|tl|usd|eur))?$/.test(cell));
+    const candidateAmount = lower.findIndex((cell) => /^(tutar|toplam tutar|miktar|amount)(\s*(try|tl|usd|eur))?$/.test(cell));
     const candidateChannel = lower.findIndex((cell) => /^(ödeme yeri|ödeme kanalı|kanal|payment place)$/.test(cell));
     const candidatePurpose = lower.findIndex((cell) => /^(amaç|yardım kalemi|kalem|purpose)$/.test(cell));
     const candidateSequence = lower.findIndex((cell) => /^(sıra no|sira no|sıra|sira|row no|row)$/.test(cell));
