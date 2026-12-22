@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { parseDonationTextLine } from "@/lib/donation-text-parser";
 
 type Campaign = { id: string; name: string; items: string[] };
 type ImportRow = { donorName: string; amount: string; channel: string; itemName?: string; line: number; issue?: string };
@@ -8,6 +9,8 @@ type ImportRow = { donorName: string; amount: string; channel: string; itemName?
 export function DonationImport({ campaigns }: { campaigns: Campaign[] }) {
   const [campaignId, setCampaignId] = useState(campaigns[0]?.id ?? "");
   const [rows, setRows] = useState<ImportRow[]>([]);
+  const [inputMode, setInputMode] = useState<"table" | "free">("table");
+  const [freeText, setFreeText] = useState("");
   const [donationDate, setDonationDate] = useState(new Date().toISOString().slice(0, 10));
   const [currency, setCurrency] = useState("TRY");
   const [status, setStatus] = useState("PAYMENT_REPORTED");
@@ -33,6 +36,18 @@ export function DonationImport({ campaigns }: { campaigns: Campaign[] }) {
   }
 
   function loadText(text: string) {
+    setFreeText(text);
+    if (inputMode === "free") {
+      const itemNames = campaigns.find((item) => item.id === campaignId)?.items ?? [];
+      const parsed = text.split(/\r?\n/).map((line, index) => {
+        const result = parseDonationTextLine(line, itemNames);
+        return { donorName: result.donorName, amount: result.amount, channel: result.channel, itemName: result.itemName, line: index + 1, issue: result.issue };
+      }).filter((row) => row.donorName || row.amount || row.issue);
+      setRows(parsed);
+      setMessageIsError(Boolean(text.trim() && parsed.length === 0));
+      setMessage(text.trim() && parsed.length === 0 ? "Okunabilir satır bulamadım. Örnekteki sırayı izleyin: bağışçı, tutar, ödeme yeri." : "");
+      return;
+    }
     const parsed = parseSheet(text);
     setRows(parsed);
     setMessageIsError(Boolean(text.trim() && !parsed.length));
@@ -67,7 +82,7 @@ export function DonationImport({ campaigns }: { campaigns: Campaign[] }) {
     </div>
     <label className="block text-sm font-medium">Excel’den CSV / TSV dosyası<input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" className="mt-2 block w-full rounded-xl border border-[var(--line)] bg-white p-3 text-sm" onChange={(event) => void loadFile(event.target.files?.[0])}/></label>
     <p className="text-xs text-[var(--muted)]">Dosya seçince ön izleme otomatik açılır. Excel’de “Sıra No, İsim, Ödeme Yeri, Amaç, Tutar” sütunlarını kullanın.</p>
-    <label className="block text-sm font-medium">Ya da Excel’den kopyaladığınız tabloyu buraya yapıştırın<textarea rows={5} className={control + " mt-2 font-mono text-xs"} placeholder={"Sıra No\tİsim\tÖdeme Yeri\tAmaç\tTutar\n1\tAyşe Örnek\tElden\t\t1000"} onChange={(event) => loadText(event.target.value)}/></label>
+    <div><p className="text-sm font-medium">Listeyi buraya yapıştırın veya serbest metin girin</p><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => { setInputMode("table"); setRows([]); setFreeText(""); setMessage(""); }} className={inputMode === "table" ? "rounded-lg bg-[var(--brand)] px-3 py-2 text-sm font-semibold text-white" : "rounded-lg border border-[var(--line)] px-3 py-2 text-sm"}>Excel tablosu</button><button type="button" onClick={() => { setInputMode("free"); setRows([]); setFreeText(""); setMessage(""); }} className={inputMode === "free" ? "rounded-lg bg-[var(--brand)] px-3 py-2 text-sm font-semibold text-white" : "rounded-lg border border-[var(--line)] px-3 py-2 text-sm"}>Serbest metin</button></div><p className="mt-2 text-xs text-[var(--muted)]">{inputMode === "free" ? "Her bağışı ayrı satıra yazın. Örnek: Süleyman Atay · 1.000 TL · Elden. Ödeme yerini ve tutarı yazmayı unutmayın." : "Excel’den kopyaladığınız sütunları yapıştırın."}</p><textarea rows={5} value={freeText} className={control + " mt-2 font-mono text-xs"} placeholder={inputMode === "free" ? "Süleyman Atay · 1.000 TL · Elden\nAyşe Örnek · 500 TL · Sunrise" : "Sıra No\tİsim\tÖdeme Yeri\tAmaç\tTutar\n1\tAyşe Örnek\tElden\t\t1000"} onChange={(event) => loadText(event.target.value)}/></div>
     {rows.length > 0 && <div className="overflow-x-auto rounded-2xl border border-[var(--line)]"><div className="p-3 text-sm font-semibold">Ön izleme: {rows.length} satır · {validRows.length} uygun</div><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-[var(--background)]"><tr><th className="p-3">Satır</th><th className="p-3">Bağışçı</th><th className="p-3">Ödeme yeri</th><th className="p-3">Amaç</th><th className="p-3 text-right">Tutar ({currency})</th><th className="p-3">Kontrol</th></tr></thead><tbody className="divide-y divide-[var(--line)]">{rows.slice(0, 20).map((row, index) => <tr key={index}><td className="p-3">{row.line}</td><td className="p-3">{row.donorName || "—"}</td><td className="p-3">{row.channel === "CASH" ? "Elden" : row.channel === "ASSOCIATION_BANK" ? "Sunrise / dernek hesabı" : row.channel === "ONLINE" ? "Online" : "Tanımlanamadı"}</td><td className="p-3">{row.itemName || "Genel bağış"}</td><td className="p-3 text-right">{row.amount || "—"}</td><td className={row.issue ? "p-3 text-red-700" : "p-3 text-[var(--brand)]"}>{row.issue ?? "Hazır"}</td></tr>)}</tbody></table>{rows.length > 20 && <p className="p-3 text-xs text-[var(--muted)]">İlk 20 satır gösteriliyor; {rows.length} satırın tamamı içe aktarılacak.</p>}</div>}
     <div className="rounded-2xl bg-[var(--background)] p-4 text-sm leading-6 text-[var(--muted)]"><strong className="text-[var(--foreground)]">Ödeme yeri eşlemesi:</strong> “Elden” nakit; “Sunrise” dernek banka hesabı; “Online” online ödeme olarak kaydedilir. Amaç hücresi boşsa Genel bağış sayılır. Doluysa kampanyadaki yardım kalemiyle aynı yazılmalıdır. İçe aktarılan kayıtlar seçilen duruma göre eklenir; ödeme doğrulamasını yönetici ayrıca yapar.</div>
     {message && <p role="status" className={messageIsError ? "rounded-xl bg-red-50 p-3 text-sm text-red-700" : "rounded-xl bg-[var(--brand-soft)] p-3 text-sm text-[var(--brand)]"}>{message}</p>}
