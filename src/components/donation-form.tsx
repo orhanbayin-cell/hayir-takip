@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { parseDonationTextLine } from "@/lib/donation-text-parser";
 
 type Item = { id: string; name: string; price: string | null };
 type Campaign = { id: string; name: string; items: Item[] };
@@ -8,11 +9,30 @@ type Allocation = { itemId: string; amount: string; quantity: string };
 
 export function DonationForm({ campaigns }: { campaigns: Campaign[] }) {
   const [campaignId, setCampaignId] = useState(campaigns[0]?.id ?? "");
+  const formRef = useRef<HTMLFormElement>(null);
+  const [freeText, setFreeText] = useState("");
+  const [freeTextMessage, setFreeTextMessage] = useState("");
   const [status, setStatus] = useState("PLEDGED");
   const [allocations, setAllocations] = useState<Allocation[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const campaign = campaigns.find((entry) => entry.id === campaignId);
+
+  function applyFreeText() {
+    const parsed = parseDonationTextLine(freeText, campaign?.items.map((item) => item.name) ?? []);
+    if (parsed.issue) { setFreeTextMessage(parsed.issue); return; }
+    const form = formRef.current;
+    if (!form) return;
+    (form.elements.namedItem("donorName") as HTMLInputElement).value = parsed.donorName;
+    (form.elements.namedItem("amount") as HTMLInputElement).value = parsed.amount;
+    (form.elements.namedItem("channel") as HTMLSelectElement).value = parsed.channel;
+    if (parsed.currency) (form.elements.namedItem("currency") as HTMLSelectElement).value = parsed.currency;
+    if (parsed.itemName) {
+      const item = campaign?.items.find((entry) => entry.name === parsed.itemName);
+      setAllocations(item ? [{ itemId: item.id, amount: parsed.amount, quantity: "" }] : []);
+    } else setAllocations([]);
+    setFreeTextMessage("Alanları doldurdum; aşağıdan kontrol edip bağışı kaydedin.");
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,7 +57,13 @@ export function DonationForm({ campaigns }: { campaigns: Campaign[] }) {
     setStatus("PLEDGED");
   }
 
-  return <form onSubmit={submit} className="mt-7 space-y-5 rounded-3xl border border-[var(--line)] bg-white p-5 md:p-8">
+  return <form ref={formRef} onSubmit={submit} className="mt-7 space-y-5 rounded-3xl border border-[var(--line)] bg-white p-5 md:p-8">
+    <div className="rounded-2xl bg-[var(--background)] p-4">
+      <label className="block text-sm font-medium">İsterseniz tek satır yazarak başlayın<textarea value={freeText} onChange={(event) => { setFreeText(event.target.value); setFreeTextMessage(""); }} rows={2} placeholder="Örn. Süleyman Atay · 1.000 TL · Elden" className={control + " mt-2"}/></label>
+      <p className="mt-2 text-xs leading-5 text-[var(--muted)]">Bağışçı adı, tutar ve ödeme yerini yazın. Yardım kalemi varsa adını da ekleyin. Alanlar taslak doldurulur; kaydetmeden önce kontrol edin.</p>
+      <button type="button" onClick={applyFreeText} className="mt-3 rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm font-semibold">Alanları doldur</button>
+      {freeTextMessage && <p role="status" className="mt-2 text-sm text-[var(--brand)]">{freeTextMessage}</p>}
+    </div>
     <Field label="Kampanya"><select value={campaignId} onChange={(event) => { setCampaignId(event.target.value); setAllocations([]); }} className={control}>{campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
     <div className="grid gap-4 sm:grid-cols-2"><Field label="Bağışçı adı soyadı"><input name="donorName" required maxLength={160} className={control}/></Field><Field label="Bağış tarihi"><input name="donationDate" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} className={control}/></Field></div>
     <div className="grid gap-4 sm:grid-cols-2"><Field label="Tutar"><input name="amount" type="number" min="0.01" step="0.01" required className={control}/></Field><Field label="Para birimi"><select name="currency" className={control}><option value="TRY">TRY</option><option value="USD">USD</option><option value="EUR">EUR</option></select></Field></div>
