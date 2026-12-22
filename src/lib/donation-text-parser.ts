@@ -35,7 +35,7 @@ export function parseDonationTextLine(line: string, itemNames: readonly string[]
 
   const itemMatches = itemNames
     .map((name) => {
-      const match = cleanLine.match(new RegExp("(^|[^\\\\p{L}])(" + escapeRegExp(name) + ")(?=$|[^\\\\p{L}])", "iu"));
+      const match = cleanLine.match(new RegExp("(^|[^\\p{L}])(" + escapeRegExp(name) + ")(?=$|[^\\p{L}])", "iu"));
       return match?.index === undefined ? null : { name, index: match.index + match[1].length, length: match[2].length };
     })
     .filter((match): match is { name: string; index: number; length: number } => match !== null);
