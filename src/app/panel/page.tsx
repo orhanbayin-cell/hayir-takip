@@ -15,13 +15,14 @@ export default async function DashboardPage() {
   const participant = user.role === "COLLECTOR" ? await db.campaignParticipant.findUnique({ where: { campaignId_userId: { campaignId: campaign.id, userId: user.id } } }) : null;
   if (user.role === "COLLECTOR" && !participant) redirect("/giris?hata=kampanya-atamasi-yok");
   const where = { campaignId: campaign.id, ...((user.role === "COLLECTOR" || user.role === "USER_ADMIN") ? { recordedById: user.id } : {}) };
-  const [pledged, reported, verified, recent, donorNames, personalDonations, tryRate] = await Promise.all([
+  const [pledged, reported, verified, recent, donorNames, personalDonations, channelDonations, tryRate] = await Promise.all([
     db.donation.aggregate({ where: { ...where, status: "PLEDGED" }, _sum: { amountUsd: true }, _count: { id: true } }),
     db.donation.aggregate({ where: { ...where, status: "PAYMENT_REPORTED" }, _sum: { amountUsd: true }, _count: { id: true } }),
     db.donation.aggregate({ where: { ...where, status: "PAYMENT_VERIFIED" }, _sum: { amountUsd: true } }),
     db.donation.findMany({ where, orderBy: { createdAt: "desc" }, take: 6, select: { id: true, donorName: true, amount: true, currency: true, status: true, createdAt: true } }),
     db.donation.findMany({ where: { ...where, status: { not: "CANCELLED" } }, distinct: ["donorName"], select: { donorName: true } }),
     db.donation.findMany({ where: { campaignId: campaign.id, recordedById: user.id, status: { not: "CANCELLED" } }, select: { donorName: true, amountUsd: true, status: true } }),
+    db.donation.findMany({ where: { ...where, status: { not: "CANCELLED" } }, select: { channel: true, amountUsd: true, status: true } }),
     db.campaignExchangeRate.findFirst({ where: { campaignId: campaign.id, currency: "TRY", validTo: null }, orderBy: { validFrom: "desc" }, select: { usdPerUnit: true } }).then((rate) => rate?.usdPerUnit ?? null)
   ]);
   const donorCount = donorNames.length;
@@ -54,6 +55,15 @@ export default async function DashboardPage() {
     { label: "Doğrulandı", value: new Prisma.Decimal(collected), color: "bg-[var(--brand)]" }
   ];
   const statusChartMax = Prisma.Decimal.max(...statusChartItems.map((item) => item.value), new Prisma.Decimal(1));
+  const channelSummary = new Map<string, { pledged: Prisma.Decimal; reported: Prisma.Decimal; verified: Prisma.Decimal }>();
+  for (const donation of channelDonations) {
+    const current = channelSummary.get(donation.channel) ?? { pledged: new Prisma.Decimal(0), reported: new Prisma.Decimal(0), verified: new Prisma.Decimal(0) };
+    if (donation.status === "PLEDGED") current.pledged = current.pledged.plus(donation.amountUsd);
+    if (donation.status === "PAYMENT_REPORTED") current.reported = current.reported.plus(donation.amountUsd);
+    if (donation.status === "PAYMENT_VERIFIED") current.verified = current.verified.plus(donation.amountUsd);
+    channelSummary.set(donation.channel, current);
+  }
+  const channelRows = ["CASH", "ONLINE", "ASSOCIATION_BANK"].map((channel) => ({ channel, ...(channelSummary.get(channel) ?? { pledged: new Prisma.Decimal(0), reported: new Prisma.Decimal(0), verified: new Prisma.Decimal(0) }) }));
   let adminSummaries: AdminPersonSummaryData[] = [];
   if (user.role === "SUPER_ADMIN") {
     const [people, participantTargets, allDonations] = await Promise.all([
@@ -66,7 +76,7 @@ export default async function DashboardPage() {
       db.donation.findMany({
         where: { campaignId: campaign.id, status: { not: "CANCELLED" } },
         orderBy: { createdAt: "desc" },
-        select: { id: true, recordedById: true, donorName: true, amount: true, amountUsd: true, currency: true, status: true, createdAt: true }
+        select: { id: true, recordedById: true, donorName: true, amount: true, amountUsd: true, currency: true, channel: true, status: true, createdAt: true }
       })
     ]);
     const targetsByUser = new Map(participantTargets.map((row) => [row.userId, row.targetAmount]));
@@ -123,6 +133,19 @@ export default async function DashboardPage() {
       <section className="mt-7 rounded-3xl border border-[var(--line)] bg-white p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-[var(--muted)]">Resmî ilerleme · onaylanan ödemeler</p><p className="mt-1 text-2xl font-semibold">{percentage.toFixed(1)}%</p></div><p className="text-right text-sm text-[var(--muted)]">Kalan {formatMoney(remaining, "USD")}{tryRate && <span className="block text-xs">≈ {formatMoney(remaining.div(tryRate), "TRY")} güncel</span>}</p></div><div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[var(--brand-soft)]"><div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${percentage}%` }}/></div><p className="mt-2 text-xs text-[var(--muted)]">Hedef {formatMoney(target, "USD")}{tryRate && <> · yaklaşık {formatMoney(target.div(tryRate), "TRY")}</>} · Doğrulanan {formatMoney(collected, "USD")}{tryRate && <> · yaklaşık {formatMoney(collected.div(tryRate), "TRY")}</>}</p><p className="mt-1 text-xs text-[var(--muted)]">TL karşılıkları kampanyanın güncel kuruyla gösterilir. Resmî yüzde yalnızca baş yönetici ödemeyi kontrol edip onaylayınca artar.</p>{new Prisma.Decimal(reported._sum.amountUsd ?? "0").gt(0) && <p className="mt-1 text-sm text-[var(--brand)]">{formatMoney(reported._sum.amountUsd ?? "0", "USD")} ödeme bildirildi; doğrulama sonrası hedef yüzdesine eklenecek.</p>}</section>
       <section className="mt-4 rounded-2xl border border-[var(--line)] bg-white p-5"><div className="flex items-center justify-between gap-3"><div><p className="text-sm text-[var(--muted)]">Tahmini ilerleme · bildirilenler dahil</p><p className="mt-1 text-lg font-semibold">{reportedAndVerifiedPercentage.toFixed(1)}%</p></div><p className="text-right text-xs text-[var(--muted)]">Doğrulanmış + ödeme bildirildi<br/>{formatMoney(reportedAndVerified, "USD")}{tryRate && <><br/>≈ {formatMoney(reportedAndVerified.div(tryRate), "TRY")} güncel</>}</p></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--brand-soft)]"><div className="h-full rounded-full bg-sky-600" style={{ width: `${reportedAndVerifiedPercentage}%` }}/></div><p className="mt-2 text-xs text-[var(--muted)]">Bildirilen ödemeler henüz onaylanmadı. Resmî hedefe yalnızca baş yöneticinin doğruladığı tutar eklenir.</p></section>
       <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{items.map(([label, value]) => <article key={label} className="rounded-2xl border border-[var(--line)] bg-white p-5"><p className="text-sm text-[var(--muted)]">{label}</p><p className="mt-2 text-xl font-semibold">{value}</p>{tryRate && label === "Hedef" && <p className="mt-1 text-xs text-[var(--muted)]">≈ {formatMoney(new Prisma.Decimal(target).div(tryRate), "TRY")} güncel</p>}{tryRate && label === "Doğrulandı" && <p className="mt-1 text-xs text-[var(--muted)]">≈ {formatMoney(new Prisma.Decimal(collected).div(tryRate), "TRY")} güncel</p>}</article>)}</section>
+      <section className="mt-5 rounded-3xl border border-[var(--line)] bg-white p-5">
+        <div><h2 className="font-semibold">Ödeme kanalına göre toplam</h2><p className="mt-1 text-xs text-[var(--muted)]">Bildirilen ve doğrulanan ödemeler. Taahhütler ayrıca gösterilir.</p></div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">{channelRows.map((item) => {
+          const paid = item.reported.plus(item.verified);
+          return <article key={item.channel} className="rounded-2xl bg-[var(--background)] p-4">
+            <p className="text-sm text-[var(--muted)]">{channelLabel(item.channel)}</p>
+            <p className="mt-1 text-lg font-semibold">{formatMoney(paid, "USD")}</p>
+            {tryRate && <p className="mt-0.5 text-xs text-[var(--muted)]">≈ {formatMoney(paid.div(tryRate), "TRY")} güncel</p>}
+            <p className="mt-2 text-xs text-[var(--muted)]">Bildirildi {formatMoney(item.reported, "USD")} · Doğrulandı {formatMoney(item.verified, "USD")}</p>
+            {item.pledged.gt(0) && <p className="mt-1 text-xs text-[var(--muted)]">Taahhüt {formatMoney(item.pledged, "USD")}</p>}
+          </article>;
+        })}</div>
+      </section>
       {personalDonorRows.length > 0 && <section className="mt-7 rounded-3xl border border-[var(--line)] bg-white p-6"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">Kendi bağışçılarım</h2><p className="mt-1 text-sm text-[var(--muted)]">Yalnızca sizin kaydettiğiniz bağışların özeti.</p></div><Link href="/bagislarim" className="text-sm font-semibold text-[var(--brand)]">Tümünü gör →</Link></div><div className="mt-3 divide-y divide-[var(--line)]">{personalDonorRows.map((donor) => <div key={donor.donorName} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-medium">{donor.donorName}</p><p className="text-xs text-[var(--muted)]">{donor.count} bağış kaydı · bildirildi {formatMoney(donor.reported, "USD")} · doğrulandı {formatMoney(donor.verified, "USD")}</p></div><p className="text-sm font-semibold">{formatMoney(donor.pledged.plus(donor.reported).plus(donor.verified), "USD")}</p></div>)}</div></section>}
       {user.role === "SUPER_ADMIN" && <section id="ekip-ozetleri" className="mt-7 scroll-mt-6"><div className="mb-4"><h2 className="text-xl font-semibold">Kişi bazında özetler</h2><p className="mt-1 text-sm text-[var(--muted)]">Baş yönetici ve kampanyaya katılan ekip üyeleri, kendi panelindeki özetle aynı biçimde listelenir.</p></div><div className="grid gap-5 lg:grid-cols-2">{adminSummaries.map((person) => <AdminPersonSummary key={person.id} person={person} tryRate={tryRate}/>)}</div></section>}
       <section className="mt-7 rounded-3xl border border-[var(--line)] bg-white p-6"><div className="flex items-center justify-between"><div><h2 className="font-semibold">Son bağışlar</h2><p className="mt-1 text-sm text-[var(--muted)]">{donorCount} bağışçı kaydı</p></div><ShieldCheck size={20} className="text-[var(--brand)]"/></div>
@@ -132,7 +155,7 @@ export default async function DashboardPage() {
   </main>;
 }
 
-type AdminPersonDonation = { id: string; donorName: string; amount: Prisma.Decimal; amountUsd: Prisma.Decimal; currency: string; status: string; createdAt: Date };
+type AdminPersonDonation = { id: string; donorName: string; amount: Prisma.Decimal; amountUsd: Prisma.Decimal; currency: string; channel: string; status: string; createdAt: Date };
 type AdminPersonSummaryData = { id: string; fullName: string; role: string; target: Prisma.Decimal; targetSource: string; donations: AdminPersonDonation[] };
 function AdminPersonSummary({ person, tryRate }: { person: AdminPersonSummaryData; tryRate: Prisma.Decimal | null }) {
   const pledged = person.donations.filter((row) => row.status === "PLEDGED").reduce((sum, row) => sum.plus(row.amountUsd), new Prisma.Decimal(0));
@@ -143,6 +166,8 @@ function AdminPersonSummary({ person, tryRate }: { person: AdminPersonSummaryDat
   const remaining = Prisma.Decimal.max(person.target.minus(verified), 0);
   const reportedAndVerified = verified.plus(reported);
   const reportedAndVerifiedPercent = person.target.gt(0) ? Math.min(reportedAndVerified.div(person.target).mul(100).toNumber(), 100) : 0;
+  const reportedPercent = person.target.gt(0) ? Math.min(reported.div(person.target).mul(100).toNumber(), 100) : 0;
+  const channelTotals = ["CASH", "ONLINE", "ASSOCIATION_BANK"].map((channel) => ({ channel, amount: person.donations.filter((row) => row.channel === channel && row.status !== "PLEDGED").reduce((sum, row) => sum.plus(row.amountUsd), new Prisma.Decimal(0)) })).filter((item) => item.amount.gt(0));
   return <article className="rounded-2xl border border-[var(--line)] bg-white p-4">
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div><h3 className="font-semibold">{person.fullName}</h3><p className="mt-0.5 text-xs text-[var(--muted)]">{person.role === "SUPER_ADMIN" ? "Baş yönetici" : "Ekip üyesi"} · {donorCount} bağışçı · {person.donations.length} kayıt</p></div>
@@ -151,7 +176,8 @@ function AdminPersonSummary({ person, tryRate }: { person: AdminPersonSummaryDat
     <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--brand-soft)]"><div className="h-full rounded-full bg-[var(--brand)]" style={{ width: `${percent}%` }}/></div>
     <div className="mt-2 flex items-center justify-between gap-3 text-xs"><span className="text-[var(--muted)]">Ödeme bildirildi dahil · {formatMoney(reportedAndVerified, "USD")} / {formatMoney(person.target, "USD")}{tryRate && <span className="mt-0.5 block">≈ {formatMoney(reportedAndVerified.div(tryRate), "TRY")} / {formatMoney(person.target.div(tryRate), "TRY")} güncel</span>}</span><span className="font-semibold text-sky-700">%{reportedAndVerifiedPercent.toFixed(1)}</span></div>
     <div className="mt-1 h-2 overflow-hidden rounded-full bg-sky-50"><div className="h-full rounded-full bg-sky-600" style={{ width: `${reportedAndVerifiedPercent}%` }}/></div>
-    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--muted)]"><span>Doğrulanmış hedef: %{percent.toFixed(1)} · kalan {formatMoney(remaining, "USD")}</span><span>Taahhüt: {formatMoney(pledged, "USD")}</span><span>Ödeme bildirildi: {formatMoney(reported, "USD")}</span><span>{person.targetSource}</span></div>
+    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--muted)]"><span>Hedef gerçekleşmesi · bildirildi %{reportedPercent.toFixed(1)} · doğrulandı %{percent.toFixed(1)}</span><span>Kalan {formatMoney(remaining, "USD")}</span><span>Taahhüt: {formatMoney(pledged, "USD")}</span><span>Ödeme bildirildi: {formatMoney(reported, "USD")}</span><span>{person.targetSource}</span></div>
+    {channelTotals.length > 0 && <p className="mt-2 text-xs text-[var(--muted)]">Ödeme kanalı · {channelTotals.map((item) => channelLabel(item.channel) + " " + formatMoney(item.amount, "USD")).join(" · ")}</p>}
     <details className="mt-2 border-t border-[var(--line)] pt-2">
       <summary className="cursor-pointer text-xs font-medium text-[var(--brand)]">Son bağışlar ({person.donations.length})</summary>
       <div className="mt-1 divide-y divide-[var(--line)]">{person.donations.slice(0, 3).map((donation) => <div key={donation.id} className="flex items-center justify-between gap-3 py-2 text-sm"><span><span className="font-medium">{donation.donorName}</span><span className="ml-2 text-xs text-[var(--muted)]">{statusLabel(donation.status)}</span></span><span className="shrink-0 font-semibold">{formatMoney(donation.amount, donation.currency)}</span></div>)}{person.donations.length === 0 && <p className="py-2 text-xs text-[var(--muted)]">Henüz bağış kaydı yok.</p>}</div>
@@ -161,4 +187,5 @@ function AdminPersonSummary({ person, tryRate }: { person: AdminPersonSummaryDat
 
 function Brand() { return <Link href="/" className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand)]"><HandHeart size={21}/></span><span className="font-semibold">Hayır Takip</span></Link>; }
 function Logout() { return <form action="/api/auth/logout" method="post"><button className="flex items-center gap-2 rounded-xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm font-medium"><LogOut size={16}/> Çıkış</button></form>; }
+function channelLabel(channel: string) { return ({ CASH: "Elden / nakit", ONLINE: "Online", ASSOCIATION_BANK: "Dernek banka hesabı" } as Record<string, string>)[channel] ?? channel; }
 function statusLabel(status: string) { return ({ PLEDGED: "Taahhüt edildi", PAYMENT_REPORTED: "Ödeme bildirildi", PAYMENT_VERIFIED: "Ödeme doğrulandı", CANCELLED: "İptal edildi" } as Record<string, string>)[status] ?? status; }
