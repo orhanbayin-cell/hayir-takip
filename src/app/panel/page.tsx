@@ -116,14 +116,15 @@ export default async function DashboardPage() {
               const verifiedAmount = person.donations.filter((row) => row.status === "PAYMENT_VERIFIED").reduce((sum, row) => sum.plus(row.amountUsd), new Prisma.Decimal(0));
               const totalProgress = verifiedAmount.plus(reported);
               const verifiedPercent = person.target.gt(0) ? Math.min(verifiedAmount.div(person.target).mul(100).toNumber(), 100) : 0;
+              const reportedPercent = person.target.gt(0) ? Math.min(reported.div(person.target).mul(100).toNumber(), 100) : 0;
               const totalPercent = person.target.gt(0) ? Math.min(totalProgress.div(person.target).mul(100).toNumber(), 100) : 0;
-              return { person, pledged, reported, verifiedAmount, totalProgress, verifiedPercent, totalPercent };
-            }).sort((a, b) => b.totalProgress.comparedTo(a.totalProgress) || a.person.fullName.localeCompare(b.person.fullName, "tr")).map(({ person, pledged, reported, verifiedAmount, verifiedPercent, totalPercent }) => (
+              return { person, pledged, reported, verifiedAmount, totalProgress, verifiedPercent, reportedPercent, totalPercent };
+            }).sort((a, b) => b.totalProgress.comparedTo(a.totalProgress) || a.person.fullName.localeCompare(b.person.fullName, "tr")).map(({ person, pledged, reported, verifiedAmount, verifiedPercent, reportedPercent, totalPercent }) => (
               <article key={person.id} className="rounded-xl bg-[var(--background)] p-3">
                 <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-semibold">{person.fullName}</p><p className="mt-0.5 text-xs text-[var(--muted)]">{person.role === "SUPER_ADMIN" ? "Baş yönetici" : "Ekip üyesi"} · Hedef {formatMoney(person.target, "USD")}</p></div><p className="shrink-0 text-right text-xs font-semibold">%{totalPercent.toFixed(1)}<span className="block font-normal text-[var(--muted)]">bildirilen dahil</span></p></div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-sky-600" style={{ width: String(totalPercent) + "%" }}/></div>
                 <p className="mt-2 text-xs text-[var(--muted)]">Doğrulandı {formatMoney(verifiedAmount, "USD")} · Bildirildi {formatMoney(reported, "USD")}</p>
-                <p className="mt-1 text-xs text-[var(--muted)]">Taahhüt {formatMoney(pledged, "USD")} · Resmî ilerleme %{verifiedPercent.toFixed(1)}</p>
+                <p className="mt-1 text-xs text-[var(--muted)]">Taahhüt {formatMoney(pledged, "USD")} · Bildirilen hedef %{reportedPercent.toFixed(1)} · Resmî ilerleme %{verifiedPercent.toFixed(1)}</p>
               </article>
             ))}
           </div>
